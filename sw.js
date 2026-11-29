@@ -1,5 +1,5 @@
 /* Service worker: רשת קודם (תמיד הגרסה והנתונים העדכניים), ואם אין רשת - העותק האחרון. */
-const CACHE = 'tase-scanner-v1';
+const CACHE = 'tase-scanner-v2';   // הועלה בגרסה עם נרות ונתוני intraday: מנקה מטמון ישן
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -5,7 +5,8 @@
 מה הסקריפט עושה:
   1. קורא את tickers.txt (שם = ISIN או סימול.TA).
   2. טוען את data.js הקודם (כדי למשוך רק נתונים חדשים - טעינה אינקרמנטלית).
-  3. מושך מ-Yahoo Finance מחירי סגירה ונפחים יומיים (מכל הצדדים בבת אחת).
+  3. מושך מ-Yahoo Finance מחירי סגירה, נפחים ופתיחה/גבוה/נמוך (לנרות) יומיים, מכל הצדדים בבת אחת.
+     שורה: [תאריך, סגירה, נפח, פתיחה, גבוה, נמוך]. נתונים ישנים בלי פתיחה/גבוה/נמוך נטענים מחדש פעם אחת.
   4. פעם ביממה מרענן גם מכפיל רווח (P/E) ודוחות כספיים.
   5. כותב data.js באותו פורמט שהסורק מכיר, ואת tickers_report.txt.
 
@@ -128,19 +129,32 @@ def pick_symbol(name, val, prev):
 
 # ---------- מחירים ----------
 
+def _f(x):
+    """מספר או None (NaN/חסר)."""
+    if x is None:
+        return None
+    try:
+        f = float(x)
+    except Exception:  # noqa: BLE001
+        return None
+    return None if math.isnan(f) else f
+
+
 def clean_rows(df, factor):
-    """DataFrame של Yahoo -> [[YYYY-MM-DD, close, volume], ...]."""
+    """DataFrame של Yahoo -> [[YYYY-MM-DD, close, volume(, open, high, low)], ...]."""
     rows = []
     if df is None or len(df) == 0:
         return rows
     for idx, r in df.iterrows():
-        c = r.get("Close")
-        if c is None or (isinstance(c, float) and math.isnan(c)):
+        c = _f(r.get("Close"))
+        if c is None:
             continue
-        v = r.get("Volume")
-        v = 0.0 if v is None or (isinstance(v, float) and math.isnan(v)) else float(v)
-        d = idx.strftime("%Y-%m-%d")
-        rows.append([d, round(float(c) / factor, 4), int(v)])
+        v = _f(r.get("Volume")) or 0.0
+        row = [idx.strftime("%Y-%m-%d"), round(c / factor, 4), int(v)]
+        o, h, l = (_f(r.get(k)) for k in ("Open", "High", "Low"))
+        if o is not None and h is not None and l is not None:
+            row += [round(o / factor, 4), round(h / factor, 4), round(l / factor, 4)]
+        rows.append(row)
     return rows
 
 
@@ -309,7 +323,8 @@ def main():
     for name, sym in plan:
         p = prev.get(name) or {}
         rows = p.get("rows") or []
-        need_full = not rows or p.get("sym") != sym
+        has_ohlc = any(len(r) >= 6 for r in rows[-30:])
+        need_full = not rows or p.get("sym") != sym or (not has_ohlc and not p.get("noOhlc"))
         if not need_full:
             df = got.get(sym)
             if df is None:
@@ -333,6 +348,8 @@ def main():
                 stocks[name] = p if p else {"sym": sym, "pe": None, "fin": {"q": [], "a": []}, "rows": []}
                 continue
         stocks[name] = {"sym": sym, "pe": p.get("pe"), "fin": p.get("fin") or {"q": [], "a": []}, "rows": rows}
+        if rows and not any(len(r) >= 6 for r in rows[-30:]):
+            stocks[name]["noOhlc"] = True   # Yahoo לא נותן פתיחה/גבוה/נמוך למניה הזו: לא מנסים שוב בכל ריצה
 
     if refetched:
         log(f"נטענה היסטוריה מלאה ל-{len(refetched)} מניות: {', '.join(refetched[:10])}")
