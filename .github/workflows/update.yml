@@ -55,11 +55,22 @@ jobs:
         continue-on-error: true
         run: python fetch_data.py
 
+      # 30-minute candles (base for Market Profile): once a day after the close, on manual runs and on push.
+      # Previous files are loaded from the published site (SITE_URL); a failure here never blocks publishing.
+      - name: Fetch 30-minute candles
+        if: github.event_name != 'schedule' || github.event.schedule == '15 16 * * 1-5'
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: python fetch_intraday.py
+
       - name: Prepare site
         run: |
           mkdir _site
           cp index.html manifest.webmanifest sw.js icon-*.png data.js _site/
           [ -f tickers_report.txt ] && cp tickers_report.txt _site/ || true
+          [ -d intraday ] && cp -r intraday _site/ || true
+          [ -f intraday_report.txt ] && cp intraday_report.txt _site/ || true
 
       - uses: actions/upload-pages-artifact@v3
         with:
