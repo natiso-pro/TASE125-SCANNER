@@ -45,15 +45,25 @@ tr.rb{background:color-mix(in srgb,var(--buy) 9%,transparent)}tr.rs2{background:
 .pill{padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid currentColor}
 .dcard{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:13px}.dcard b{font-size:20px;display:block}
 .gh td{background:var(--bg);font-weight:700;font-size:12px;border-top:2px solid var(--line)}
+[hidden]{display:none!important}
+body{padding:0}
+#app{display:flex;min-height:100vh}
+#sb{position:sticky;top:0;align-self:flex-start;height:100vh;flex:0 0 76px;width:76px;background:#0a0f13;border-inline-end:1px solid #28343e;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;z-index:5}
+#sb button{width:64px;min-height:58px;background:transparent;border:0;border-radius:10px;color:#aab7bf;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;padding:4px 2px}
+#sb button:hover{background:#17212a;color:#fff}
+#sb button.act{background:#26455f;color:#fff}
+#sb button:focus-visible{outline:2px solid #7fb5e6;outline-offset:1px}
+#sb svg{width:22px;height:22px}
+#sb .gap{flex-grow:1}
+#mn{flex:1;min-width:0;padding:12px}
+@media(max-width:700px){#app{flex-direction:column-reverse}#sb{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;width:auto;flex:none;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-inline-end:0;border-top:1px solid #28343e}#sb .gap{display:none}#sb button{width:auto;flex:1}#mn{padding-bottom:84px}}
 </style></head><body>
+<div id="app"><nav id="sb" aria-label="ניווט ראשי"><button id="nv1" class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><span>מניות</span></button><button id="nv2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg><span>מחקר</span></button><button id="nv3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><span>סימולציות</span></button><button id="nv4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>הסברים</span></button><div class="gap"></div><button id="th" title="מצב כהה/בהיר" aria-label="מצב כהה או בהיר"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>ערכה</span></button></nav><div id="mn"><div hidden><button id="hlp"></button><button id="pf"></button><button id="st"></button><button id="cmp"></button></div><div id="v1">
 <h1>סורק מניות ת״א-125</h1>
 <p class="sub">איתותים טכניים לפי ממוצעים נעים, RSI, MACD ונפח מסחר. <b id="src">נתוני הדגמה</b></p>
 <div class="bar">
- <button id="au"></button><button id="hlp">הסברים</button><button id="pf">תיק מדומה</button><button id="st">אסטרטגיה</button><button id="cmp">השוואה לבורסה</button><button id="pea" style="display:none;color:var(--sell);border-color:var(--sell)"></button>
- <button id="th">מצב כהה/בהיר</button>
+ <button id="au"></button><button id="pea" style="display:none;color:var(--sell);border-color:var(--sell)"></button>
 </div>
-<div class="bar" id="svbar"></div>
-<div class="bar" id="params"></div>
 <div class="bar" id="dash" style="margin-bottom:8px"></div>
 <div class="grid">
  <div class="panel">
@@ -63,7 +73,6 @@ tr.rb{background:color-mix(in srgb,var(--buy) 9%,transparent)}tr.rs2{background:
  </div>
  <div class="panel">
   <div class="b" id="ttl" style="font-size:16px"></div>
-  <div class="bar"><button id="bb" class="on">קנייה (מדומה)</button><button id="bs">מכירה (מדומה)</button></div>
   <div class="bar" id="res"></div>
   <div class="bar" id="ovl"></div>
   <div id="cvw"><canvas id="cv"></canvas><div id="tip"></div></div>
@@ -72,6 +81,15 @@ tr.rb{background:color-mix(in srgb,var(--buy) 9%,transparent)}tr.rs2{background:
  </div>
 </div>
 <p class="note">הנתונים מתעדכנים אוטומטית כשהסורק פתוח דרך השרת המקומי (הקיצור או start.bat): ההיסטוריה נמשכת בעת הפתיחה ובכל כמה שעות, והמחיר העדכני ברציפות. הנתונים נמשכים מ-Yahoo Finance (מקור לא רשמי, בדרך כלל באיחור של עד 15 דקות או סוף יום). מכפיל הרווח הוא על בסיס 12 חודשים אחרונים; מניה בהפסד מוצגת עם מקף. האיתותים הם כלי עזר טכני ואינם ייעוץ השקעות.</p>
+</div>
+<div id="v2" hidden><h1>מחקר</h1>
+ <div class="bar" id="t2"></div>
+ <div id="sp2"><div class="bar" id="svbar"></div><div class="bar" id="params"></div></div>
+ <div id="vb2"></div></div>
+<div id="v3" hidden><h1>סימולציות</h1><p class="sub">כסף מדומה בלבד. שום פעולה כאן לא מתבצעת בבנק או בברוקר.</p>
+ <div class="bar" id="t3"></div><div id="vb3"></div></div>
+<div id="v4" hidden><h1>הסברים</h1><div id="vb4"></div></div>
+</div></div>
 <dialog id="dlg"><div id="dbody"></div><div class="bar"><button id="dx">סגירה</button></div></dialog>
 <script>const OFF={"asof":"2026-11-19","s":{"טבע":[139.2,5.823,162422.0,"לא"],"אלביט מערכות":[2314.2,5.478,108492.0,"לא"],"לאומי":[73.97,5.405,108588.0,"לא"],"פועלים":[73.45,5.194,95820.0,"לא"],"הפניקס":[171.8,4.466,43379.0,"לא"],"דיסקונט א":[29.99,4.062,36698.0,"לא"],"טאואר":[443.0,3.838,50288.0,"לא"],"מזרחי טפחות":[211.7,3.603,55168.0,"לא"],"נובה":[1026.0,3.466,31316.0,"לא"],"אנלייט אנרגיה":[213.0,3.267,29823.0,"לא"],"פאלו אלטו":[1070.0,2.528,873893.0,"לא"],"הראל השקעות":[182.5,2.366,37497.0,"לא"],"בזק":[6.79,2.065,18656.0,"לא"],"כלל עסקי ביטוח":[259.1,1.993,20949.0,"לא"],"נייס":[300.9,1.947,17260.0,"לא"],"אורמת טכנו":[296.5,1.856,16770.0,"לא"],"או פי סי אנרגיה":[92.35,1.776,28652.0,"לא"],"עזריאלי קבוצה":[324.7,1.477,40431.0,"לא"],"נאוויטס פטר יהש":[119.9,1.456,14812.0,"לא"],"נקסט ויז'ן":[176.1,1.408,16317.0,"לא"],"ביג":[695.0,1.315,18011.0,"לא"],"הבורסה לניע בתא":[125.1,1.233,11599.0,"לא"],"מגה אור":[455.7,1.232,17385.0,"כן"],"בינלאומי":[210.0,1.212,21062.0,"לא"],"מנורה מב החז":[490.1,1.186,30623.0,"לא"],"מגדל ביטוח":[17.98,1.16,19056.0,"לא"],"איי.סי.אל":[13.81,1.105,17825.0,"לא"],"מליסרון":[392.2,1.015,18708.0,"לא"],"קמטק":[322.2,1.013,14766.0,"לא"],"ניו-מד אנרג יהש":[17.08,0.999,20083.0,"לא"],"פז אנרגיה":[815.1,0.972,8780.0,"לא"],"אל על":[21.83,0.829,12931.0,"לא"],"מבנה":[12.83,0.781,9287.0,"לא"],"שטראוס":[115.0,0.776,13492.0,"לא"],"דלק קבוצה":[78.05,0.774,14274.0,"לא"],"דוראל אנרגיה":[50.24,0.753,11333.0,"לא"],"שיכון ובינוי":[16.95,0.711,9880.0,"לא"],"שפיר הנדסה":[39.86,0.697,14309.0,"לא"],"שופרסל":[31.26,0.692,8340.0,"לא"],"בית שמש":[712.5,0.67,6805.0,"לא"],"מטריקס":[111.9,0.596,10358.0,"לא"],"אנרג'יקס":[17.59,0.571,10523.0,"לא"],"ג'נריישן קפיטל":[2.31,0.549,5065.0,"לא"],"בזן":[2.01,0.488,6299.0,"לא"],"מיטב השקעות":[106.0,0.48,9032.0,"לא"],"אמות":[17.79,0.467,8790.0,"לא"],"אלוני חץ":[26.15,0.452,5917.0,"לא"],"פרטנר":[34.27,0.45,6433.0,"לא"],"פתאל החזקות":[642.0,0.413,10593.0,"לא"],"פיבי":[272.4,0.41,9657.0,"לא"],"מקס סטוק":[34.78,0.404,4866.0,"לא"],"אלקטרה":[109.0,0.4,8357.0,"לא"],"ישראמקו יהש":[2.2,0.391,5732.0,"לא"],"אנרג'יאן":[29.44,0.384,5425.0,"לא"],"ריט 1":[21.2,0.376,4294.0,"לא"],"רציו יהש":[4.89,0.37,5496.0,"לא"],"נופר אנרג'י":[113.2,0.358,4496.0,"לא"],"דמרי":[366.8,0.352,8453.0,"לא"],"חילן":[245.5,0.344,5638.0,"לא"],"קנון":[190.3,0.334,9916.0,"לא"],"סלקום":[31.07,0.311,5250.0,"לא"],"פורמולה מערכות":[367.4,0.309,5634.0,"לא"],"וואן טכנולוגיות":[69.25,0.294,5100.0,"לא"],"נאייקס":[167.0,0.284,6366.0,"לא"],"תורפז":[47.6,0.276,5188.0,"לא"],"חברה לישראל":[73.15,0.25,5540.0,"לא"],"משק אנרגיה":[8.07,0.249,5976.0,"לא"],"אקונרג'י":[58.13,0.234,4489.0,"לא"],"אינרום":[24.9,0.234,3722.0,"לא"],"ארגו פרופרטיז":[125.8,0.231,2966.0,"לא"],"רמי לוי":[315.3,0.231,4343.0,"לא"],"ורידיס":[48.15,0.223,7392.0,"לא"],"קיסטון אינפרא":[18.45,0.222,3973.0,"לא"],"ישראכרט":[10.37,0.221,3378.0,"לא"],"ארפורט סיטי":[54.23,0.217,5649.0,"לא"],"אשטרום קבוצה":[50.39,0.214,5620.0,"לא"],"גב ים":[36.32,0.213,8012.0,"לא"],"אאורה":[15.85,0.211,4503.0,"לא"],"פוקס":[291.7,0.208,4057.0,"לא"],"פריורטק":[222.9,0.208,2643.0,"לא"],"ישרוטל":[128.1,0.205,7700.0,"לא"],"איילון":[152.3,0.196,4321.0,"לא"],"איידיאיי ביטוח":[245.3,0.19,3628.0,"לא"],"מבטח שמיר":[356.4,0.187,3467.0,"לא"],"רימון":[107.4,0.183,4228.0,"לא"],"סקופ":[251.7,0.177,3331.0,"לא"],"ישראל קנדה":[10.81,0.17,4681.0,"לא"],"אייאיאס":[615.2,0.152,3578.0,"לא"],"דלתא גליל":[200.1,0.143,5251.0,"כן"],"איביאי בית השק":[382.3,0.13,5420.0,"לא"],"דניה סיבוס":[113.5,0.129,3736.0,"לא"],"מור השקעות":[41.29,0.128,3012.0,"לא"],"דנאל":[438.2,0.121,2614.0,"לא"],"אקויטל":[95.05,0.11,3453.0,"לא"],"נטו מלינדה":[113.1,0.109,2361.0,"לא"],"אפריקה מגורים":[194.6,0.107,2465.0,"לא"],"אר פי אופטיקל":[30.37,0.103,2271.0,"לא"],"אפי נכסים":[172.3,0.101,7212.0,"לא"],"יוחננוף":[313.6,0.097,4543.0,"לא"],"רבוע נדלן":[280.5,0.093,3422.0,"לא"],"להב":[10.84,0.084,3178.0,"לא"],"שוב אנרגיה":[3.81,0.082,3732.0,"לא"],"סאמיט":[36.32,0.08,2687.0,"לא"],"אופקו הלת'":[5.46,0.077,3603.0,"לא"],"קבוצת תדהר":[162.8,0.073,8271.0,"לא"],"לפידות קפיטל":[72.04,0.073,4293.0,"לא"],"פרשקובסקי":[104.5,0.071,2236.0,"לא"],"אזורים":[13.45,0.071,2957.0,"לא"],"קרסו מוטורס":[26.01,0.069,2467.0,"לא"],"אלקו":[101.3,0.062,2648.0,"לא"],"אמפא":[13.86,0.042,3492.0,"לא"],"תמר פטרוליום":[25.95,0.04,2322.0,"לא"],"עמרם":[30.0,0.04,2364.0,"לא"],"וילאר":[174.0,0.037,3058.0,"לא"],"ישרס":[705.9,0.034,3454.0,"לא"],"יוניברסל מוטורס":[25.38,0.033,3198.0,"לא"],"טלסיס":[326.5,0.033,2983.0,"לא"],"ווישור גלובלטק":[12.14,0.032,1827.0,"לא"],"אפקון החזקות":[515.5,0.029,3127.0,"לא"],"מספנות ישראל":[105.0,0.026,2625.0,"לא"],"דלתא מותגים":[98.23,0.024,2458.0,"לא"],"אלפא תאו":[39.74,0.018,3675.0,"לא"],"בגירה":[9.99,0.009,2774.0,"לא"],"אביסרור":[10.24,0.005,3202.0,"לא"]}};</script>
 <script src="data.js" charset="utf-8"></script>
@@ -135,7 +153,7 @@ function buildCtl(){
  [['v1','מקורי (v1)'],['v2','משופר (v2)']].forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.className=SIGV==v?'on':'';b.onclick=()=>{SIGV=v;try{localStorage.setItem('sv',SIGV)}catch(e){}for(const s in data)data[s].a=null;mkv++;buildCtl();renderList();draw()};sb.append(b)})}
  const FLs=SIGV=='v2'?PV2:P,NMs=SIGV=='v2'?MN2:PN;
  for(const k in NMs){const b=document.createElement('button');b.textContent=NMs[k];b.className=FLs[k]?'on':'';b.onclick=()=>{FLs[k]=!FLs[k];for(const s in data)data[s].a=null;buildCtl();renderList();draw()};$('params').append(b)}
- $('flt').innerHTML='';[['all','הכל'],['קנייה','קנייה'],['מכירה','מכירה'],['המתנה','המתנה'],['mine','התיק שלי']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=flt==k?'on':'';b.onclick=()=>{flt=k;buildCtl();renderList()};$('flt').append(b)});
+ $('flt').innerHTML='';[['all','הכל'],['קנייה','קנייה'],['מכירה','מכירה'],['המתנה','המתנה']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=flt==k?'on':'';b.onclick=()=>{flt=k;buildCtl();renderList()};$('flt').append(b)});
  {const gb=document.createElement('button');gb.textContent='קבץ לפי איתות';gb.title='קנייה למעלה, אחר כך המתנה ומכירה; בתוך כל קבוצה לפי העמודה הממוינת';gb.className=grp?'on':'';gb.onclick=()=>{grp=!grp;try{localStorage.setItem('grp',grp?'1':'0')}catch(e){}if(grp&&sk=='sc'){sk='chg';sd=-1}buildCtl();renderList()};$('flt').append(gb)}
  $('res').innerHTML='';RES.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=res==k?'on':'';b.onclick=()=>{res=k;hov=-1;buildCtl();draw()};$('res').append(b)});
  $('ovl').innerHTML='';[['ma20','ממוצע 20'],['ma50','ממוצע 50'],['vol','נפח'],['mk','סימוני איתות'],['rsi','RSI'],['macd','MACD'],['mp','פרופיל שוק'],['cmp','השוואה למדד']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov[k]?'on':'';b.onclick=()=>{ov[k]=!ov[k];buildCtl();draw()};$('ovl').append(b)});
@@ -295,7 +313,20 @@ const stale=()=>{const D=window.TASE_DATA;return!D||!D.full||Date.now()-new Date
 setInterval(()=>{if(Date.now()-rfFailAt>6e5&&stale())fullRefresh()},60000);
 const FL=k=>{try{return JSON.parse(localStorage.getItem('fl:'+k)||'{}')}catch(e){return{}}};
 const setFL=(k,o)=>{try{localStorage.setItem('fl:'+k,JSON.stringify(o))}catch(e){}};
-function openD(html){$('dbody').innerHTML=html;$('dlg').showModal()}
+let cur=1,STRM='res',T2='str',T3='pf',thm=(()=>{try{return localStorage.getItem('thm')}catch(e){return null}})();
+function openD(html){if(cur!=1&&$('vb'+cur))$('vb'+cur).innerHTML=html;else{$('dbody').innerHTML=html;if(!$('dlg').open)$('dlg').showModal()}}
+function applyTheme(){const d=document.documentElement;if(cur==1)d.dataset.theme='dark';else if(thm)d.dataset.theme=thm;else delete d.dataset.theme;$('th').hidden=cur==1}
+function tabs(id,list,k0,fn){const b=$(id);b.innerHTML='';list.forEach(([k,t])=>{const x=document.createElement('button');x.textContent=t;x.className=k0==k?'on':'';x.onclick=()=>fn(k);b.append(x)})}
+function tab2(k){T2=k;$('vb2').innerHTML='';tabs('t2',[['str','אסטרטגיה'],['cmp','השוואה לבורסה']],k,tab2);$('sp2').hidden=k!='str';if(k=='str'){STRM='res';openStr()}else openCmp()}
+function tab3(k){T3=k;$('vb3').innerHTML='';tabs('t3',[['pf','תיק מדומה'],['auto','מסחר אוטומטי'],['tax','אומדן מס']],k,tab3);if(k=='pf')openPF();else if(k=='tax')openPF(null,'tax');else{STRM='sim';openStr()}}
+function show(v){
+ if($('dlg').open)$('dlg').close();cur=v;
+ [1,2,3,4].forEach(i=>{$('v'+i).hidden=i!=v;$('nv'+i).classList.toggle('act',i==v);if(i>1)$('vb'+i).innerHTML=''});$('dbody').innerHTML='';
+ applyTheme();
+ if(v==1)draw();else if(v==2)tab2(T2);else if(v==3)tab3(T3);else $('hlp').click();
+ window.scrollTo(0,0)}
+$('dlg').addEventListener('close',()=>{$('dbody').innerHTML=''});
+[1,2,3,4].forEach(i=>$('nv'+i).onclick=()=>show(i));
 $('dx').onclick=()=>$('dlg').close();$('dlg').addEventListener('click',e=>{if(e.target==$('dlg'))$('dlg').close()});
 $('hlp').onclick=()=>openD(`<h2>הסברים</h2>
 <h3>RSI (מדד עוצמה יחסית)</h3><p>מספר בין 0 ל-100 שמודד כמה חזקות עליות המחיר ב-14 הימים האחרונים לעומת הירידות. מעל 70 נחשב "קנייה ביתר" (המניה אולי התייקרה מהר מדי), מתחת ל-30 "מכירת יתר" (אולי נפלה יותר מדי). בין 30 ל-70 נייטרלי.</p>
@@ -359,9 +390,9 @@ function openTrade(k,side){
  <p>מזומן בקופה: <b>${nf(PF.cash)} ₪</b> · מניות בתיק: <b>${held}</b></p>
  <label>כמות: <input id="tq" type="number" min="1" step="1" value="10" style="width:100px;font:inherit"></label>
  <p id="tp" class="sub"></p><p id="te" class="dn"></p>
- <div class="bar"><button id="tok" class="on">אשר ${buy?'קנייה':'מכירה'}</button></div>
+ <div class="bar"><button id="tok" class="on">אשר ${buy?'קנייה':'מכירה'}</button><button id="tcx">ביטול</button></div>
  <p class="sub">עמלה מדומה: ${FEE*100}% לכל פעולה. הביצוע במחיר המוצג בחלון (קבוע מרגע פתיחתו). אין מכירה בחסר.</p>`);
- const up=()=>{const q=Math.floor($('tq').value)||0,v=p*q,fe=v*FEE;$('tp').innerHTML=`סכום ${buy?'הקנייה':'המכירה'}: <b>${nf(v)} ₪</b><br>עמלה: <b>${nf(fe)} ₪</b><br>${buy?'סה״כ לתשלום':'סה״כ לקבלה'}: <b>${nf(buy?v+fe:v-fe)} ₪</b>`};up();$('tq').oninput=up;
+ const up=()=>{const q=Math.floor($('tq').value)||0,v=p*q,fe=v*FEE;$('tp').innerHTML=`סכום ${buy?'הקנייה':'המכירה'}: <b>${nf(v)} ₪</b><br>עמלה: <b>${nf(fe)} ₪</b><br>${buy?'סה״כ לתשלום':'סה״כ לקבלה'}: <b>${nf(buy?v+fe:v-fe)} ₪</b>`};up();$('tq').oninput=up;$('tcx').onclick=()=>openPF();
  $('tok').onclick=()=>{const e=trade(k,side,$('tq').value,p);if(e){$('te').textContent=e;return}const l=PF.log[0];renderList();openPF((l.side=='buy'?'קנייה':'מכירה')+' בוצעה: '+l.q+' × '+k+' · סכום '+nf(l.q*l.p)+' ₪ · עמלה '+nf(l.fee)+' ₪')}}
 
 function pfSeries(){
@@ -411,17 +442,19 @@ function taxHTML(){
  <label class="fl">הכנסה חייבת שנתית אחרת, לפני רווחי ההון (₪, לחישוב מס יסף): <input id="tx_o" type="number" min="0" step="1000" value="${T.other}" style="width:120px;font:inherit"></label>
  <p>תשואה לפני מס: <b>${nf(pre,1)}%</b> · אחרי מס על הרווחים הממומשים: <b>${nf(afterReal,1)}%</b> · אם כל ההחזקות היו נמכרות היום: <b>${nf(afterAll,1)}%</b> (מס מוערך על רווח לא ממומש: ${nf(T.unTax,0)} ₪)</p>
  <p class="sub">הערכה מפושטת: ${TAXR*100}% על הרווח הנומינלי נטו (בלי התאמה לאינפלציה, שמפחיתה את המס בפועל), קיזוז הפסדים בין שנים בהנחה שהוגש דוח, מס יסף לפי סף ${nf(SURT,0)} ₪ (3% על ההכנסה שמעל הסף ועוד 2% על חלק ההכנסה ההונית שמעליו). אין דיבידנדים, עמלות מס, בעלות מהותית או ניכוי מס זר. לדוח המס הקובע יש להשתמש בדוחות הברוקר וביועץ מס.</p>`}
-function openPF(msg){
+const tradeBar=()=>{const ks=Object.keys(data).sort((a,b)=>a.localeCompare(b,'he'));return`<h3>קנייה / מכירה מדומה</h3><div class="bar"><select id="tsel" aria-label="מניה" style="font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px">${ks.map(k=>`<option${k==sel?' selected':''}>${k}</option>`).join('')}</select><button id="tbuy" class="on">קנייה</button><button id="tsell">מכירה</button></div>`};
+function openPF(msg,mode){
+ if(mode=='tax'){openD(`<h2>אומדן מס</h2>${demoNote()}${taxHTML()}`);if($('tx_o'))$('tx_o').onchange=()=>{PF.tax={other:Math.max(0,parseFloat($('tx_o').value)||0)};savePF();openPF(null,'tax')};return}
  let tot=PF.cash;const rows=Object.keys(PF.pos).map(k=>{const q=PF.pos[k],p=lastP(k)||q.avg,v=p*q.q;tot+=v;return`<tr><td>${k}</td><td class="num">${q.q}</td><td class="num">${nf(q.avg)}</td><td class="num">${nf(p)}</td><td class="num">${nf(v)}</td><td class="num ${p>=q.avg?'up':'dn'}">${nf((p/q.avg-1)*100,1)}%</td></tr>`}).join('');
  const rt=(tot/PF.start-1)*100;
  openD(`<h2>תיק מדומה</h2>${msg?`<p class="up b">${msg}</p>`:''}${demoNote()}
  <p>שווי כולל: <b>${nf(tot)} ₪</b> (<span class="${rt>=0?'up':'dn'}">${nf(rt,1)}%</span> מההון ההתחלתי ${nf(PF.start,0)} ₪) · מזומן: <b>${nf(PF.cash)} ₪</b></p>
- ${pfCharts()}${taxHTML()}<h3>החזקות</h3>${rows?`<div class="tbl"><table><thead><tr><th>מניה</th><th>כמות</th><th>עלות ממוצעת</th><th>מחיר</th><th>שווי</th><th>רווח/הפסד</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="sub">אין החזקות.</p>'}
+ ${pfCharts()}${tradeBar()}<h3>החזקות</h3>${rows?`<div class="tbl"><table><thead><tr><th>מניה</th><th>כמות</th><th>עלות ממוצעת</th><th>מחיר</th><th>שווי</th><th>רווח/הפסד</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="sub">אין החזקות.</p>'}
  <h3>היסטוריית פעולות (אחרונות)</h3>${PF.log.length?`<div class="tbl"><table><thead><tr><th>תאריך</th><th>מניה</th><th>סוג</th><th>כמות × מחיר</th><th>סכום עסקה</th><th>עמלה</th><th>סיבה</th></tr></thead><tbody>${PF.log.slice(0,15).map(l=>`<tr><td>${new Date(l.t).toLocaleString('he-IL')}</td><td>${l.k}</td><td class="${l.side=='buy'?'up':'dn'}">${l.side=='buy'?'קנייה':'מכירה'}</td><td class="num">${l.q} × ${nf(l.p)}</td><td class="num">${nf(l.q*l.p)}</td><td class="num">${nf(l.fee)}</td><td>${l.why||'ידני'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">אין פעולות עדיין.</p>'}
  <h3>גיבוי</h3><p class="sub">${pfSrv?'התיק נשמר אוטומטית גם בקובץ portfolio.json בתיקיית האפליקציה.':'שמירה אוטומטית לקובץ זמינה רק כשהסורק פתוח דרך http://localhost:8765/ והשרת רץ.'}</p>
  <div class="bar"><button id="pex">ייצוא גיבוי לקובץ</button><button id="pim">שחזור מקובץ</button><button id="prs">איפוס תיק (100,000 ₪)</button></div>`);
  $('pex').onclick=exportPF;$('pim').onclick=importPF;
- if($('tx_o'))$('tx_o').onchange=()=>{PF.tax={other:Math.max(0,parseFloat($('tx_o').value)||0)};savePF();openPF()};
+ if($('tbuy')){$('tbuy').onclick=()=>openTrade($('tsel').value,'buy');$('tsell').onclick=()=>openTrade($('tsel').value,'sell')}
  $('prs').onclick=()=>{if(confirm('לאפס את התיק המדומה ולמחוק את ההיסטוריה?')){PF={cash:100000,start:100000,pos:{},log:[]};savePF();renderList();openPF()}}}
 $('q').oninput=()=>renderList();
 $('pf').onclick=()=>openPF();
@@ -698,36 +731,38 @@ function hitRun(ty,out){
   out.innerHTML=`<h2 style="font-size:16px;margin:8px 0 0">בדיקת פגיעות האיתות (גרסה ${SIGV=='v2'?'משופרת v2':'מקורית v1'})</h2>
   <p class="sub">לכל מניה בכל יום: מה היה האיתות באותו יום, ומה קרה למחיר אחר כך (ממחיר הסגירה של יום האיתות). מוצג כמה פעמים האיתות התאים למה שקרה.</p>`+hitHTML(R.full,'כל ההיסטוריה')+hitHTML(R.test,`תקופת המבחן בלבד (${ty} השנים האחרונות)`)+
   `<h3>איך לקרוא את זה</h3><p class="sub">אחוז פגיעה גבוה לא מספיק: מה שקובע הוא ההשוואה לשורה "בכל המקרים". אם 55% ממניות הקנייה עלו אבל גם 54% מכלל המקרים עלו, האיתות לא הוסיף כמעט כלום. ה-(±) הוא טווח טעות משוער, אבל הוא אופטימי: ימים סמוכים חולקים נתונים (במיוחד בשבוע ובחודש), ומניות נעות יחד. אין כאן הוכחה, רק אינדיקציה.</p>`},30)}
-function readS(){const g=(id,d,mn,mx)=>{const v=parseFloat($(id).value);return isNaN(v)?d:Math.min(mx,Math.max(mn,v))};
- PF.str={pos:g('s_pos',5,.5,100),max:Math.round(g('s_max',8,1,10000)),stop:g('s_stop',7,.5,90),take:g('s_take',0,0,500),cool:g('s_cool',5,0,60),hold:g('s_hold',2,0,60)};savePF();return PF.str}
+function readS(){const S0=PF.str||DEF,g=(id,d,mn,mx)=>{const e=$(id),v=e?parseFloat(e.value):NaN;return isNaN(v)?d:Math.min(mx,Math.max(mn,v))};
+ PF.str={pos:g('s_pos',S0.pos,.5,100),max:Math.round(g('s_max',S0.max,1,10000)),stop:g('s_stop',S0.stop,.5,90),take:g('s_take',S0.take,0,500),cool:g('s_cool',S0.cool,0,60),hold:g('s_hold',S0.hold,0,60)};savePF();return PF.str}
 function toggleAuto(){
  if(!PF.autoOn&&(!real||!isHttp())){alert('מסחר אוטומטי פועל רק על נתונים אמיתיים ובסורק שנפתח דרך http://localhost:8765/. המתן קודם לטעינת נתונים אמיתיים.');return}
  PF.autoOn=!PF.autoOn;savePF();stLbl()}
-function openStr(res){
+function openStr(res,mode){
+ mode=mode||STRM;
  const S=PF.str||DEF,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
- openD(`<h2>אסטרטגיה ומסחר אוטומטי (סימולציה)</h2>${demoNote()}<p class="sub">גרסת איתות פעילה: <b>${SIGV=='v2'?'משופר (v2)':'מקורי (v1)'}</b>. החלפה בכפתור "איתות" בראש הדף.</p>
+ const head=`<p class="sub">גרסת איתות פעילה: <b>${SIGV=='v2'?'משופר (v2)':'מקורי (v1)'}</b>. אפשר להחליף אותה בלשונית אסטרטגיה במחקר.</p>`;
+ const A=`
  ${fld('s_pos','גודל פוזיציה (% משווי התיק)',S.pos)}${fld('s_max','מקסימום מניות במקביל',S.max)}${fld('s_stop','סטופ-לוס (% ירידה מעלות)',S.stop)}${fld('s_take','מימוש רווח (% עלייה, 0 = כבוי)',S.take)}${fld('s_cool','צינון אחרי מכירה (ימים)',S.cool)}${fld('s_hold','החזקה מינימלית לפני מכירה לפי איתות (ימים)',S.hold)}
- <div class="bar"><button id="s_bt">בדיקה על כל התקופה (לא לאימות)</button><button id="s_au" class="${PF.autoOn?'on':''}">מסחר אוטומטי: ${PF.autoOn?'פעיל (לחץ לכיבוי)':'כבוי (לחץ להפעלה)'}</button></div>
+ <div class="bar"><button id="s_bt">בדיקה על כל התקופה (לא לאימות)</button><button id="s_au" class="${PF.autoOn?'on':''}">מסחר אוטומטי: ${PF.autoOn?'פעיל (לחץ לכיבוי)':'כבוי (לחץ להפעלה)'}</button></div>`,B=`
  <h3>אימון ומבחן (אימות מחוץ למדגם)</h3>
  <label class="fl">שנות מבחן (החלק האחרון בהיסטוריה) <input id="s_ty" type="number" step="0.5" min="0.5" value="${PF.ty||2}" style="width:80px;font:inherit"></label>
- <div class="bar"><button id="s_op">אופטימיזציה (על תקופת האימון)</button><button id="s_hit">בדיקת פגיעות האיתות</button><button id="s_ab">ניתוח תרומת מדדים</button><button id="s_wf">Walk-Forward</button><button id="s_tr">אימון (לכוונון פרמטרים)</button><button id="s_ts" class="on">בדיקת מבחן סופית</button></div>
- <div id="s_res">${res||''}</div>
- <h3>סימולציה חיה</h3><div id="s_live">${liveHTML()}</div><div class="bar"><button id="s_lv">${PF.live?'התחל מחדש (מאפס את התיק)':'התחל מעקב סימולציה חיה'}</button></div>
- <p class="sub">הכללים: קנייה באיתות "קנייה" (לפי ציון, עד המקסימום), מכירה באיתות "מכירה", בסטופ-לוס או במימוש רווח. המסחר האוטומטי פועל רק כשהסורק פתוח, על נתונים אמיתיים, ורק בתיק המדומה. הפעלה מאפשרת קניות מיידיות לפי האיתותים הנוכחיים. זה כלי בדיקה ואינו ייעוץ השקעות.</p>`);
- $('s_bt').onclick=()=>{const S=readS();$('s_res').innerHTML='<p class="sub">מחשב…</p>';setTimeout(()=>{$('s_res').innerHTML=btHTML(backtest(S))},30)};
- $('s_au').onclick=()=>{readS();toggleAuto();openStr($('s_res').innerHTML)};
+ <div class="bar"><button id="s_op">אופטימיזציה (על תקופת האימון)</button><button id="s_hit">בדיקת פגיעות האיתות</button><button id="s_ab">ניתוח תרומת מדדים</button><button id="s_wf">Walk-Forward</button><button id="s_tr">אימון (לכוונון פרמטרים)</button><button id="s_ts" class="on">בדיקת מבחן סופית</button></div>`,R=` <div id="s_res">${res||''}</div>`,L=`
+ <h3>סימולציה חיה</h3><div id="s_live">${liveHTML()}</div><div class="bar"><button id="s_lv">${PF.live?'התחל מחדש (מאפס את התיק)':'התחל מעקב סימולציה חיה'}</button></div>`,N=`
+ <p class="sub">הכללים: קנייה באיתות "קנייה" (לפי ציון, עד המקסימום), מכירה באיתות "מכירה", בסטופ-לוס או במימוש רווח. המסחר האוטומטי פועל רק כשהסורק פתוח, על נתונים אמיתיים, ורק בתיק המדומה. הפעלה מאפשרת קניות מיידיות לפי האיתותים הנוכחיים. זה כלי בדיקה ואינו ייעוץ השקעות.</p>`;
+ openD(mode=='sim'?`<h2>מסחר אוטומטי (סימולציה)</h2>${demoNote()}${head}${A}${R}${L}${N}`:`<h2>אימות האסטרטגיה</h2>${demoNote()}${head}${B}${R}`);
+ if($('s_bt'))$('s_bt').onclick=()=>{const S=readS();$('s_res').innerHTML='<p class="sub">מחשב…</p>';setTimeout(()=>{$('s_res').innerHTML=btHTML(backtest(S))},30)};
+ if($('s_au'))$('s_au').onclick=()=>{readS();toggleAuto();openStr($('s_res').innerHTML)};
  const go=fin=>{const S=readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();$('s_res').innerHTML='<p class="sub">מחשב…</p>';setTimeout(()=>{$('s_res').innerHTML=trainTest(S,PF.ty,fin)},30)};
- $('s_op').onclick=()=>{if(optBusy)return;const S=readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();optimize(S,PF.ty,$('s_res'))};
- $('s_hit').onclick=()=>{if(optBusy)return;readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();hitRun(PF.ty,$('s_res'))};
- $('s_ab').onclick=()=>{if(optBusy)return;const S=readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();ablation(S,PF.ty,$('s_res'))};
- $('s_wf').onclick=()=>{if(optBusy)return;walkForward(readS(),$('s_res'))};
- $('s_lv').onclick=()=>{
+ if($('s_op'))$('s_op').onclick=()=>{if(optBusy)return;const S=readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();optimize(S,PF.ty,$('s_res'))};
+ if($('s_hit'))$('s_hit').onclick=()=>{if(optBusy)return;readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();hitRun(PF.ty,$('s_res'))};
+ if($('s_ab'))$('s_ab').onclick=()=>{if(optBusy)return;const S=readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();ablation(S,PF.ty,$('s_res'))};
+ if($('s_wf'))$('s_wf').onclick=()=>{if(optBusy)return;walkForward(readS(),$('s_res'))};
+ if($('s_lv'))$('s_lv').onclick=()=>{
   if(!real||!isHttp()){alert('סימולציה חיה דורשת נתונים אמיתיים ופתיחה דרך http://localhost:8765/. המתן קודם לטעינת נתונים אמיתיים.');return}
   if(!confirm('לאפס את התיק המדומה ל-100,000 ₪, למחוק את ההיסטוריה ולהפעיל מסחר אוטומטי?'))return;
   const S=readS(),px0={};Object.keys(data).forEach(k=>{const p=lastP(k);if(p)px0[k]=p});
   PF={cash:100000,start:100000,pos:{},log:[],str:S,autoOn:true,ty:PF.ty,testLog:PF.testLog,live:{t0:new Date().toISOString(),eq0:100000,px0,snap:{}}};
   savePF();stLbl();renderList();openStr()};
- $('s_tr').onclick=()=>go(false);$('s_ts').onclick=()=>go(true)}
+ if($('s_tr')){$('s_tr').onclick=()=>go(false);$('s_ts').onclick=()=>go(true)}}
 $('st').onclick=()=>openStr();stLbl();
 
 const auLbl=()=>{$('au').textContent='רענון אוטומטי: '+(autoOn?'פעיל':'כבוי');$('au').className=autoOn?'on':''};auLbl();
@@ -748,8 +783,8 @@ async function quick(){
   $('src').textContent='נתונים אמיתיים · עודכן '+j.t.replace('T',' ').slice(0,19)+' (רענון אוטומטי רציף)'
  }catch(e){res='err';$('src').textContent='הרענון האוטומטי נכשל, ינסה שוב בעוד חצי דקה'}
  rfBusy=false;return res}
-(async function loop(){for(;;){const t0=Date.now(),r=await quick();await new Promise(ok=>setTimeout(ok,r=='ok'?Math.max(1000,5000-(Date.now()-t0)):r=='err'?30000:2000))}})();$('bb').onclick=()=>sel&&openTrade(sel,'buy');$('bs').onclick=()=>sel&&openTrade(sel,'sell');
-$('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dk?'light':'dark';draw()};
+(async function loop(){for(;;){const t0=Date.now(),r=await quick();await new Promise(ok=>setTimeout(ok,r=='ok'?Math.max(1000,5000-(Date.now()-t0)):r=='err'?30000:2000))}})();
+$('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;thm=dk?'light':'dark';try{localStorage.setItem('thm',thm)}catch(e){}applyTheme()};applyTheme();
 addEventListener('resize',draw);
 window.TASE_DATA&&Object.keys(window.TASE_DATA.stocks).length?loadReal(window.TASE_DATA):loadDemo();
 syncPF();
