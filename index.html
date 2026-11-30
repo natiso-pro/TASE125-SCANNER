@@ -27,6 +27,7 @@ tr.r{cursor:pointer}tr.sel td{background:color-mix(in srgb,var(--acc) 12%,transp
 .b{font-weight:700;font-size:13px}.קנייה{color:var(--buy)}.מכירה{color:var(--sell)}.המתנה{color:var(--hold)}
 .up{color:var(--buy)}.dn{color:var(--sell)}
 #cvw{position:relative}canvas{width:100%;height:320px;display:block;direction:ltr;touch-action:pan-y}
+#mp{height:300px}
 #tip{position:absolute;top:4px;left:8px;font-size:12px;color:var(--mut);direction:ltr}
 ul{margin:6px 0 0;padding:0 18px}li{margin:2px 0}
 .tbl{overflow-x:auto}.note{font-size:12px;color:var(--mut);margin-top:8px}
@@ -66,6 +67,7 @@ tr.rb{background:color-mix(in srgb,var(--buy) 9%,transparent)}tr.rs2{background:
   <div class="bar" id="res"></div>
   <div class="bar" id="ovl"></div>
   <div id="cvw"><canvas id="cv"></canvas><div id="tip"></div></div>
+  <div id="mpw" style="display:none"><div class="b" style="margin-top:10px">פרופיל שוק (Market Profile)</div><div class="bar" id="mpb"></div><canvas id="mp"></canvas><div id="mpt" class="sub"></div></div>
   <div id="why"></div>
  </div>
 </div>
@@ -77,7 +79,7 @@ tr.rb{background:color-mix(in srgb,var(--buy) 9%,transparent)}tr.rs2{background:
 const $=id=>document.getElementById(id);
 const P={ma:true,rsi:true,macd:true,vol:true},PN={ma:'ממוצעים נעים',rsi:'RSI',macd:'MACD',vol:'נפח מסחר'};
 const RES=[['D','יומי'],['W','שבועי'],['M','חודשי'],['Y','שנתי']],LIM={D:120,W:104,M:60,Y:20};
-let FX=null,peBad={},mkv=0,mkc=null,mkk=-1,rfBusy=false,autoOn=(()=>{try{return localStorage.getItem('auto')!='0'}catch(e){return true}})(),real=false,data={},sel=null,res='D',flt='all',ov={ma20:true,ma50:true,vol:true,mk:false,rsi:false,macd:false,cmp:false,sty:'area'},hov=-1,view=[];
+let FX=null,peBad={},mkv=0,mkc=null,mkk=-1,rfBusy=false,autoOn=(()=>{try{return localStorage.getItem('auto')!='0'}catch(e){return true}})(),real=false,data={},sel=null,res='D',flt='all',ov={ma20:true,ma50:true,vol:true,mk:false,rsi:false,macd:false,mp:false,cmp:false,sty:'area'},hov=-1,view=[];
 const fpe=p=>p>0?p.toFixed(1):'–';
 const avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
 function sma(c,n){return c.map((_,i)=>i<n-1?null:avg(c.slice(i-n+1,i+1)))}
@@ -136,7 +138,7 @@ function buildCtl(){
  $('flt').innerHTML='';[['all','הכל'],['קנייה','קנייה'],['מכירה','מכירה'],['המתנה','המתנה'],['mine','התיק שלי']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=flt==k?'on':'';b.onclick=()=>{flt=k;buildCtl();renderList()};$('flt').append(b)});
  {const gb=document.createElement('button');gb.textContent='קבץ לפי איתות';gb.title='קנייה למעלה, אחר כך המתנה ומכירה; בתוך כל קבוצה לפי העמודה הממוינת';gb.className=grp?'on':'';gb.onclick=()=>{grp=!grp;try{localStorage.setItem('grp',grp?'1':'0')}catch(e){}if(grp&&sk=='sc'){sk='chg';sd=-1}buildCtl();renderList()};$('flt').append(gb)}
  $('res').innerHTML='';RES.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=res==k?'on':'';b.onclick=()=>{res=k;hov=-1;buildCtl();draw()};$('res').append(b)});
- $('ovl').innerHTML='';[['ma20','ממוצע 20'],['ma50','ממוצע 50'],['vol','נפח'],['mk','סימוני איתות'],['rsi','RSI'],['macd','MACD'],['cmp','השוואה למדד']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov[k]?'on':'';b.onclick=()=>{ov[k]=!ov[k];buildCtl();draw()};$('ovl').append(b)});
+ $('ovl').innerHTML='';[['ma20','ממוצע 20'],['ma50','ממוצע 50'],['vol','נפח'],['mk','סימוני איתות'],['rsi','RSI'],['macd','MACD'],['mp','פרופיל שוק'],['cmp','השוואה למדד']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov[k]?'on':'';b.onclick=()=>{ov[k]=!ov[k];buildCtl();draw()};$('ovl').append(b)});
  [['line','קו'],['area','שטח'],['bars','עמודות'],['candle','נרות']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov.sty==k?'on':'';b.onclick=()=>{ov.sty=k;buildCtl();draw()};$('ovl').append(b)})}
 let grp=(()=>{try{return localStorage.getItem('grp')=='1'}catch(e){return false}})(),sk='sc',sd=-1;const GO={'קנייה':0,'המתנה':1,'מכירה':2};
 const chgN=(r,n)=>r.length>n?r[r.length-1].c/r[r.length-1-n].c-1:null,pc=v=>v==null?'–':(v*100).toFixed(1)+'%',pcls=v=>v==null?'':v>=0?'up':'dn';
@@ -206,9 +208,79 @@ function draw(){
   x.strokeStyle=col('--mut');x.setLineDash([4,3]);x.beginPath();x.moveTo(0,z);x.lineTo(W-pr,z);x.stroke();x.setLineDash([]);x.fillStyle=col('--mut');x.textAlign='left';x.fillText('0',W-pr+4,z+4);const bw=Math.max(1,(W-pr)/Math.max(n,1)*.6);hs.forEach((v,i)=>{x.fillStyle=v>=0?col('--buy'):col('--sell');x.fillRect(px(i)-bw/2,Math.min(z,my(v)),bw,Math.abs(my(v)-z))});[[ml,col('--acc')],[sl,col('--hold')]].forEach(([arr,c0])=>{x.beginPath();arr.forEach((v,i)=>i?x.lineTo(px(i),my(v)):x.moveTo(px(i),my(v)));x.strokeStyle=c0;x.lineWidth=1.2;x.stroke();x.lineWidth=1})})}
  if(hov>=0&&hov<n){x.strokeStyle=col('--mut');x.beginPath();x.moveTo(px(hov),pt);x.lineTo(px(hov),pt+ch);x.stroke();x.fillStyle=col('--acc');x.beginPath();x.arc(px(hov),py(c[hov]),4,0,7);x.fill();$('tip').textContent=view[hov].d.toLocaleDateString('he-IL')+(candle?`  פתיחה ${view[hov].o.toFixed(2)} · גבוה ${view[hov].h.toFixed(2)} · נמוך ${view[hov].l.toFixed(2)} · סגירה ${view[hov].c.toFixed(2)}`:'  '+c[hov].toFixed(2))}
  else $('tip').textContent=n+' נקודות · '+RES.find(q=>q[0]==res)[1]+(cmpOn?' · מנורמל ל-100 מול מדד השוק':'')+(ov.sty=='candle'&&!candle?' · אין נתוני נרות (או מצב השוואה): מוצג קו':'');
+ mpUpdate();
 }
 $('cv').addEventListener('pointermove',e=>{const r=$('cv').getBoundingClientRect(),n=view.length,i=n<2?0:Math.round((e.clientX-r.left-3)/(r.width-52)*(n-1));hov=Math.max(0,Math.min(n-1,i));draw()});
 $('cv').addEventListener('pointerleave',()=>{hov=-1;draw()});
+/* ===== Market Profile (Volume Profile) מנרות 30 דקות ===== */
+const MPC={},MPS={},MPT={},MPL={};let mpMode='days',mpKey='';
+const mpFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'});
+const mpFile=sym=>'intraday/'+String(sym).replace(/[^A-Za-z0-9.\-]/g,'_')+'.tsv';
+async function mpLoad(sym,silent){
+ try{const r=await fetch(mpFile(sym),{cache:'no-cache'});if(!r.ok)throw 0;const tx=await r.text(),days={};
+  tx.split('\n').forEach(ln=>{const p=ln.trim().split('\t');if(p.length!=6)return;const t=Date.parse(p[0]);if(!isFinite(t))return;const o=+p[1],h=+p[2],l=+p[3],c=+p[4],v=+p[5];if(!(h>0&&l>0&&h>=l))return;const dk=mpFmt.format(new Date(t));(days[dk]=days[dk]||[]).push({t,o,h,l,c,v})});
+  MPC[sym]=Object.keys(days).sort().map(k=>({k,b:days[k].sort((a,b)=>a.t-b.t)}));MPS[sym]=MPC[sym].length?'ok':'none'}
+ catch(e){if(!silent||!MPC[sym]){MPC[sym]=[];MPS[sym]='none'}}
+ MPT[sym]=Date.now()}
+function mpStep(lo,hi){const raw=Math.max(hi-lo,.01)/48,N=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000];return N.find(x=>x>=raw)||1000}
+function mpProf(bars,step,lo0){
+ const m=new Map();let tv=0,mn=1e9,mx=-1e9;
+ for(const b of bars){if(!(b.v>0))continue;const i0=Math.floor((b.l-lo0)/step+1e-9),i1=Math.floor((b.h-lo0)/step+1e-9),k=i1-i0+1;for(let i=i0;i<=i1;i++)m.set(i,(m.get(i)||0)+b.v/k);tv+=b.v;mn=Math.min(mn,i0);mx=Math.max(mx,i1)}
+ if(!m.size)return null;
+ let poc=mn,pv=-1;m.forEach((v,i)=>{if(v>pv){pv=v;poc=i}});
+ let lo=poc,hi=poc,acc=pv;const tg=tv*.7;
+ while(acc<tg&&(lo>mn||hi<mx)){const up=hi<mx?(m.get(hi+1)||0):-1,dn=lo>mn?(m.get(lo-1)||0):-1;if(up>=dn){hi++;acc+=m.get(hi)||0}else{lo--;acc+=m.get(lo)||0}}
+ return{m,poc,vah:hi,val:lo,tv,mn,mx,pv,lo0,step}}
+const mpP=(p,i)=>p.lo0+i*p.step,mpMid=(p,i)=>p.lo0+(i+.5)*p.step,mpD=k=>k.slice(8,10)+'/'+k.slice(5,7);
+function mpMsg(t){$('mpt').textContent=t;$('mp').style.display='none'}
+function mpUpdate(){
+ const w=$('mpw');if(!ov.mp){w.style.display='none';return}w.style.display='';
+ const s=data[sel],sym=s&&s.sym;
+ if(!real||!sym){mpMsg('פרופיל שוק זמין עם נתונים אמיתיים (דרך השרת המקומי או האתר בענן).');return}
+ const st=MPS[sym];
+ if(!st){MPS[sym]='loading';mpMsg('טוען נרות 30 דקות…');mpLoad(sym).then(()=>{mpKey='';if(data[sel]&&data[sel].sym==sym)mpUpdate()});return}
+ if(st=='loading')return;
+ if(MPT[sym]&&Date.now()-MPT[sym]>6e5&&!MPL[sym]){MPL[sym]=1;mpLoad(sym,true).then(()=>{MPL[sym]=0;mpKey='';if(data[sel]&&data[sel].sym==sym)mpUpdate()})}
+ const D=MPC[sym];
+ if(st=='none'||!D.length){mpMsg('אין עדיין נרות של 30 דקות למניה הזו. הם נאספים בריצת העדכון (בענן: פעם ביום אחרי הסגירה; במחשב: בעדכון הנרות).');return}
+ const W=Math.round($('mp').getBoundingClientRect().width),key=[sel,mpMode,W,D.length,D[D.length-1].b.length,getComputedStyle(document.documentElement).getPropertyValue('--card')].join('|');
+ if(key==mpKey)return;mpKey=key;
+ $('mpb').innerHTML='';[['days','ימים נפרדים'],['c5','מצטבר 5 ימים'],['c20','מצטבר 20 ימים']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=mpMode==k?'on':'';b.onclick=()=>{mpMode=k;mpKey='';mpUpdate()};$('mpb').append(b)});
+ $('mp').style.display='';mpDraw(D)}
+function mpDraw(D){
+ const cv=$('mp'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;
+ const x=cv.getContext('2d');x.scale(dpr,dpr);const W=r.width,H=r.height,pr=46,pt=8,pb=20,cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+ const nD=mpMode=='days'?(W<520?5:8):mpMode=='c5'?5:20,days=D.slice(-nD),all=days.flatMap(d=>d.b);
+ let lo=Math.min(...all.map(b=>b.l)),hi=Math.max(...all.map(b=>b.h));const pad=(hi-lo)*.04||.01;lo-=pad;hi+=pad;
+ const step=mpStep(lo,hi),lo0=Math.floor(lo/step)*step,py=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo)),cw=W-pr;
+ x.font='11px Heebo,Arial';x.lineWidth=1;x.strokeStyle=col('--line');x.fillStyle=col('--mut');x.textAlign='left';
+ for(let g=0;g<=4;g++){const v=lo+(hi-lo)*g/4,y=py(v);x.beginPath();x.moveTo(0,y);x.lineTo(cw,y);x.stroke();x.fillText(v.toFixed(2),cw+4,y+4)}
+ const last=all[all.length-1].c;
+ const hist=(p,x0,wd,fullW)=>{ // היסטוגרמה אופקית מ-x0 ימינה
+  const bh=Math.max(1,py(mpP(p,0))-py(mpP(p,1))-1);
+  x.fillStyle=col('--acc')+'18';x.fillRect(x0,py(mpP(p,p.vah+1)),fullW,py(mpP(p,p.val))-py(mpP(p,p.vah+1)));
+  p.m.forEach((v,i)=>{const inVA=i>=p.val&&i<=p.vah;x.fillStyle=inVA?col('--acc')+'99':col('--mut')+'66';x.fillRect(x0,py(mpP(p,i+1))+.5,wd*v/p.pv,bh)});
+  x.strokeStyle=col('--hold');x.lineWidth=1.6;x.beginPath();x.moveTo(x0,py(mpMid(p,p.poc)));x.lineTo(x0+fullW,py(mpMid(p,p.poc)));x.stroke();x.lineWidth=1};
+ let info='';
+ if(mpMode=='days'){
+  const cwid=cw/days.length;
+  days.forEach((d,j)=>{const x0=j*cwid,p=mpProf(d.b,step,lo0);
+   if(j){x.strokeStyle=col('--line');x.beginPath();x.moveTo(x0,pt);x.lineTo(x0,H-pb);x.stroke()}
+   if(p)hist(p,x0+2,cwid*.62,cwid-4);
+   x.beginPath();d.b.forEach((b,i)=>{const xx=x0+4+(cwid-8)*(d.b.length<2?.5:i/(d.b.length-1));i?x.lineTo(xx,py(b.c)):x.moveTo(xx,py(b.c))});x.strokeStyle=col('--ink');x.globalAlpha=.75;x.lineWidth=1.3;x.stroke();x.globalAlpha=1;x.lineWidth=1;
+   x.fillStyle=col('--mut');x.textAlign='center';x.fillText(mpD(d.k),x0+cwid/2,H-5)});
+  x.textAlign='left';
+  const L=days[days.length-1],PL=mpProf(L.b,step,lo0),Pv=days.length>1?mpProf(days[days.length-2].b,step,lo0):null;
+  if(PL)info=`${mpD(L.k)}: POC ${mpMid(PL,PL.poc).toFixed(2)} · אזור ערך ${mpP(PL,PL.val).toFixed(2)}–${mpP(PL,PL.vah+1).toFixed(2)}`;
+  if(Pv){const a=mpP(Pv,Pv.val),b=mpP(Pv,Pv.vah+1);info+=` · המחיר האחרון ${last.toFixed(2)} ${last>b?'מעל':last<a?'מתחת ל':'בתוך'}${last<a?'':' '}אזור הערך של ${mpD(days[days.length-2].k)} (${a.toFixed(2)}–${b.toFixed(2)})`}}
+ else{
+  const p=mpProf(all,step,lo0);
+  if(p){hist(p,0,cw*.9,cw);
+   [[p.vah+1,'VAH'],[p.val,'VAL'],[p.poc+.5,'POC']].forEach(([i,t])=>{const v=mpP(p,i);x.fillStyle=t=='POC'?col('--hold'):col('--acc');x.textAlign='left';x.fillText(t+' '+v.toFixed(2),4,py(v)-3)});
+   info=`${days.length} ימים (${mpD(days[0].k)}–${mpD(days[days.length-1].k)}): POC ${mpMid(p,p.poc).toFixed(2)} · אזור ערך ${mpP(p,p.val).toFixed(2)}–${mpP(p,p.vah+1).toFixed(2)} · המחיר האחרון ${last.toFixed(2)} ${last>mpP(p,p.vah+1)?'מעל':last<mpP(p,p.val)?'מתחת ל':'בתוך'}${last<mpP(p,p.val)?'':' '}אזור הערך`}
+  x.setLineDash([5,4]);x.strokeStyle=col('--ink');x.beginPath();x.moveTo(0,py(last));x.lineTo(cw,py(last));x.stroke();x.setLineDash([]);x.fillStyle=col('--ink');x.textAlign='left';x.fillText(last.toFixed(2),cw+4,py(last)+4)}
+ $('mpt').innerHTML=(info?'<b>'+info+'</b><br>':'')+'POC = המחיר שבו נסחר הכי הרבה נפח; אזור ערך = הטווח סביב ה-POC שבו נסחרו 70% מהנפח. הנפח של כל נר 30 דקות מחולק שווה בין הנמוך לגבוה שלו (קירוב). הקו הכהה הוא מחיר הסגירה בנרות ה-30 דקות.'}
+
 let rfFailAt=0;
 async function fullRefresh(){
  if(hosted()||!isHttp()||rfBusy||optBusy||$('dlg').open)return;
