@@ -360,46 +360,91 @@ function fcLogit(Xs,ys,lam){
  return x=>{let z=b;for(let j=0;j<m;j++)z+=w[j]*(x[j]-mu[j])/sd[j];return Math.min(.95,Math.max(.05,1/(1+Math.exp(-z))))}}
 function fcWil(h,n){if(!n)return[null,null];const z=1.96,p=h/n,d=1+z*z/n,c=p+z*z/(2*n),a=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,(c-a)/d),Math.min(1,(c+a)/d)]}
 const FCT=[0,.05,.1,.15,.2],FCTG=.8;
-function fcCompute(rows){
+const FCXI={x0:['ATR (תנודתיות יומית ממוצעת)','רוחב התנועה היומית הממוצעת ב-14 ימים כאחוז מהמחיר'],x1:['Bollinger (מיקום מול הרצועות)','כמה המחיר רחוק מממוצע 20 יום ביחידות של סטיית תקן'],x2:['מומנטום 60 יום','תשואה ב-60 ימי המסחר האחרונים'],x3:['מרחק משיא 52 שבועות','כמה המחיר מתחת לשיא של 252 ימי המסחר האחרונים'],x4:['מגמת נפח (5 מול 20)','יחס הנפח הממוצע ב-5 ימים לנפח הממוצע ב-20 יום'],x5:['מיקום בטווח 20 יום','היכן המחיר נמצא בין הנמוך לגבוה של 20 הימים האחרונים']};
+Object.keys(FCXI).forEach(id=>{FCN[id]='רגרסיה פשוטה + '+FCXI[id][0]});
+function fcExtra(rows){
+ const n=rows.length,c=rows.map(r=>r.c),v=rows.map(r=>+r.v||0),G=new Array(n).fill(null),tr=new Array(n).fill(0);
+ for(let i=1;i<n;i++){const r=rows[i],pc=c[i-1];tr[i]=(r.h!=null&&r.l!=null)?Math.max(r.h-r.l,Math.abs(r.h-pc),Math.abs(r.l-pc)):Math.abs(c[i]-pc)}
+ for(let i=60;i<n;i++){let a=0;for(let j=i-13;j<=i;j++)a+=tr[j];a/=14;
+  let m=0;for(let j=i-19;j<=i;j++)m+=c[j];m/=20;let sd=0;for(let j=i-19;j<=i;j++)sd+=(c[j]-m)**2;sd=Math.sqrt(sd/20)||1e-9;
+  let hi=-1e18,lo=1e18;for(let j=i-19;j<=i;j++){hi=Math.max(hi,c[j]);lo=Math.min(lo,c[j])}
+  let h2=-1e18;for(let j=Math.max(0,i-251);j<=i;j++)h2=Math.max(h2,c[j]);
+  let v5=0,v20=0;for(let j=i-4;j<=i;j++)v5+=v[j];for(let j=i-19;j<=i;j++)v20+=v[j];
+  G[i]=[a/c[i],Math.max(-3,Math.min(3,(c[i]-m)/(2*sd))),c[i]/c[i-60]-1,c[i]/h2-1,v5>0&&v20>0?Math.log((v5/5)/(v20/20)):0,(c[i]-lo)/((hi-lo)||1)-.5]}
+ return G}
+function fcCompute(rows,opt){opt=opt||{};
  const n=rows.length;if(n<500)return null;
- const F=fcFeat(rows),Y=new Array(n).fill(0),ACT=new Array(n).fill('המתנה');
+ const F=fcFeat(rows),G=fcExtra(rows),Y=new Array(n).fill(0),ACT=new Array(n).fill('המתנה');
  for(let i=0;i<n-FCH;i++)Y[i]=rows[i+FCH].c>rows[i].c?1:0;
  try{const I=inds(rows),mk=SIGV=='v2'?MK0():null;for(let i=0;i<n;i++)ACT[i]=sigAt(I,i,mk?mk.on(+rows[i].d):null).act}catch(e){}
- const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),SM=10;
- const fit={
+ const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+ const mkFit=par=>{const SM=par.sm||10,l9=par.l9||.05,l3=par.l3||.3,lx=par.lx||.3,fo={
   base:idx=>{const p=mean(idx.map(s=>Y[s]));return()=>p},
   prev:idx=>{const b=mean(idx.map(s=>Y[s])),a=[0,0],c=[0,0];idx.forEach(s=>{const g=F[s][0]>0?1:0;a[g]+=Y[s];c[g]++});return i=>{const g=F[i][0]>0?1:0;return(a[g]+SM*b)/(c[g]+SM)}},
   sig:idx=>{const b=mean(idx.map(s=>Y[s])),a={},c={};idx.forEach(s=>{a[ACT[s]]=(a[ACT[s]]||0)+Y[s];c[ACT[s]]=(c[ACT[s]]||0)+1});return i=>{const g=ACT[i];return((a[g]||0)+SM*b)/((c[g]||0)+SM)}},
-  logit:idx=>{const f=fcLogit(idx.map(s=>F[s]),idx.map(s=>Y[s]),.05);return i=>f(F[i])},
-  logit3:idx=>{const J=[1,3,5],f=fcLogit(idx.map(s=>J.map(j=>F[s][j])),idx.map(s=>Y[s]),.3);return i=>f(J.map(j=>F[i][j]))}};
- const tEnd=n-1-FCH;
- const tStart=tEnd-Math.max(180,Math.min(320,n-1-60-250))+1;
- const P={};FCM.forEach(m=>P[m]=new Array(n).fill(null));
- for(let t0=tStart;t0<=tEnd;t0+=FCR){
-  const idx=[];for(let s=Math.max(60,t0-FCW);s<=t0-FCH;s++)idx.push(s);
-  FCM.forEach(m=>{const f=fit[m](idx);for(let t=t0;t<=Math.min(t0+FCR-1,tEnd);t++)P[m][t]=f(t)})}
+  logit:idx=>{const f=fcLogit(idx.map(s=>F[s]),idx.map(s=>Y[s]),l9);return i=>f(F[i])},
+  logit3:idx=>{const J=[1,3,5],f=fcLogit(idx.map(s=>J.map(j=>F[s][j])),idx.map(s=>Y[s]),l3);return i=>f(J.map(j=>F[i][j]))}};
+  for(let j=0;j<6;j++)fo['x'+j]=idx=>{const f=fcLogit(idx.map(s=>[F[s][1],F[s][3],F[s][5],G[s][j]]),idx.map(s=>Y[s]),lx);return i=>f([F[i][1],F[i][3],F[i][5],G[i][j]])};
+  return fo};
+ const ML=FCM.concat((FCAP[opt.k]||[]).filter(id=>/^x[0-5]$/.test(id))),fit0=mkFit({});
+ const tEnd=n-1-FCH,tStart=tEnd-Math.max(180,Math.min(320,n-1-60-250))+1;
+ const walkP=(fo,models,W)=>{const P={};models.forEach(m=>P[m]=new Array(n).fill(null));
+  for(let t0=tStart;t0<=tEnd;t0+=FCR){const idx=[];for(let s=Math.max(60,t0-W);s<=t0-FCH;s++)idx.push(s);
+   models.forEach(m=>{const f=fo[m](idx);for(let t=t0;t<=Math.min(t0+FCR-1,tEnd);t++)P[m][t]=f(t)})}return P};
+ const P=walkP(fit0,ML,FCW);
  const brier=(m,from,to)=>{let s=0,c=0;for(let t=from;t<=to;t++){if(P[m][t]==null)continue;s+=(P[m][t]-Y[t])**2;c++}return c?s/c:null};
- const decide=(t,cur)=>{const from=Math.max(tStart,t-FCV);const to=t-FCH;if(to-from<40)return'base';let best='base',bb=brier('base',from,to);const bc=brier(cur,from,to);
-  FCM.forEach(m=>{const b=brier(m,from,to);if(b<bb){bb=b;best=m}});
+ const decide=(t,cur)=>{const from=Math.max(tStart,t-FCV),to=t-FCH;if(to-from<40)return'base';let best='base',bb=brier('base',from,to);const bc=brier(cur,from,to);
+  ML.forEach(m=>{const b=brier(m,from,to);if(b<bb){bb=b;best=m}});
   return best!=cur&&bc-bb>=FCMARG?best:cur};
  let champ='base';const C=new Array(n).fill(null),CP=new Array(n).fill(null),sw=[];
  for(let t=tStart;t<=tEnd;t++){const nc=decide(t,champ);if(nc!=champ){sw.push({d:isoD(rows[t].d),from:champ,to:nc});champ=nc}C[t]=champ;CP[t]=P[champ][t]}
- const ef=tStart+FCV,out={n,rows:n,ef:isoD(rows[ef].d),et:isoD(rows[tEnd].d),models:{},switches:sw.slice(-8),swCount:sw.length};
+ const ef=tStart+FCV,out={n,rows:n,ef:isoD(rows[ef].d),et:isoD(rows[tEnd].d),models:{},mlist:ML,switches:sw.slice(-8),swCount:sw.length};
  const hit=(arr)=>{let h=0,c=0;for(let t=ef;t<=tEnd;t++){if(arr[t]==null)continue;h+=((arr[t]>.5)==(Y[t]==1))?1:0;c++}return c?h/c:null};
- FCM.forEach(m=>out.models[m]={brier:brier(m,ef,tEnd),hit:hit(P[m])});
+ ML.forEach(m=>out.models[m]={brier:brier(m,ef,tEnd),hit:hit(P[m])});
  let bs=0,ds=[],mA=0;for(let t=ef;t<=tEnd;t++){const e=(CP[t]-Y[t])**2;bs+=e;mA++;if((t-ef)%FCH==0)ds.push((P.base[t]-Y[t])**2-e)}
  const m_=ds.length,dm=mean(ds),dv=ds.reduce((a,x)=>a+(x-dm)**2,0)/Math.max(1,m_-1);
  out.champ={brier:bs/mA,hit:hit(CP),m:m_,mA,tstat:dv>0?dm/Math.sqrt(dv/m_):0};
  const bins=[[0,.45],[.45,.5],[.5,.55],[.55,.6],[.6,1.01]];
  out.calib=bins.map(([a,b])=>{let c=0,sp=0,sy=0;for(let t=ef;t<=tEnd;t++){const p=CP[t];if(p>=a&&p<b){c++;sp+=p;sy+=Y[t]}}return{a,b,c,p:c?sp/c:null,y:c?sy/c:null}});
- out.sel=FCT.map(th=>{let c=0,h=0;for(let t=ef;t<=tEnd;t++){const p=CP[t];if(p==null||Math.abs(p-.5)<th||(th==0&&false))continue;c++;if((p>.5)==(Y[t]==1))h++}const ne=Math.round(c/FCH),he=Math.round(ne*(c?h/c:0)),ci=fcWil(he,ne);return{th,c,cov:c/mA,hit:c?h/c:null,ne,lo:ci[0],hi:ci[1]}});
- // תחזית ליום הבא
+ out.sel=FCT.map(th=>{let c=0,h=0;for(let t=ef;t<=tEnd;t++){const p=CP[t];if(p==null||Math.abs(p-.5)<th)continue;c++;if((p>.5)==(Y[t]==1))h++}const ne=Math.round(c/FCH),he=Math.round(ne*(c?h/c:0)),ci=fcWil(he,ne);return{th,c,cov:c/mA,hit:c?h/c:null,ne,lo:ci[0],hi:ci[1]}});
+ {const EG=[];for(let t=ef;t<=tEnd;t++){const to=t-FCH,from=Math.max(tStart,to-FCV),d=[];for(let q=from;q<=to;q+=FCH){if(CP[q]==null)continue;d.push((P.base[q]-Y[q])**2-(CP[q]-Y[q])**2)}let e=0;if(d.length>=10){const m=mean(d),v=d.reduce((a,x)=>a+(x-m)**2,0)/(d.length-1);e=v>0?m/Math.sqrt(v/d.length):0}EG.push(e)}out.bt={ef,tEnd,CP:CP.slice(ef,tEnd+1),EG}}
+ // צינור בדיקה: Out-of-sample, Walk-forward ב-6 חלונות, יציבות פרמטרים, מבחן ערבוב (Monte Carlo)
+ if(opt.val){
+  const sq=(Pm,Pb,t)=>(Pb[t]-Y[t])**2-(Pm[t]-Y[t])**2,mb=(Pm,Pb)=>{let s=0,c=0;for(let t=ef;t<=tEnd;t++){s+=sq(Pm,Pb,t);c++}return s/c};
+  let sd0=12345;const rnd=()=>{sd0|=0;sd0=sd0+0x6D2B79F5|0;let t=Math.imul(sd0^sd0>>>15,1|sd0);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const gate=(Pm,vars,K)=>{const zc=fcInv(1-.05/K),pc_=.05/K,d=[];for(let t=ef;t<=tEnd;t+=FCH)d.push(sq(Pm,P.base,t));
+   const md=mean(d),vd=d.reduce((a,x)=>a+(x-md)**2,0)/Math.max(1,d.length-1),t_=vd>0?md/Math.sqrt(vd/d.length):0,bd=mb(Pm,P.base);
+   const L=Math.floor((tEnd-ef+1)/6);let wins=0;for(let w=0;w<6;w++){let s=0;for(let t=ef+w*L;t<ef+(w+1)*L;t++)s+=sq(Pm,P.base,t);if(s>0)wins++}
+   let ge=0;const NN=2000;for(let q=0;q<NN;q++){let s=0;for(let i=0;i<d.length;i++)s+=rnd()<.5?d[i]:-d[i];if(s/d.length>=md)ge++}
+   const p=(ge+1)/(NN+1),st=vars.map(v=>({l:v.l,bd:v.bd})),sw_=st.filter(x=>x.bd>0).length;
+   const g={oos:{t:t_,bd,pass:t_>=zc,z:zc},wf:{wins,n:6,pass:wins>=5},st:{wins:sw_,n:st.length,list:st,pass:bd>0&&sw_==st.length},mc:{p,pass:p<pc_,thr:pc_}};
+   g.fails=[];if(!g.oos.pass)g.fails.push('Out-of-sample');if(!g.wf.pass)g.fails.push('Walk-forward');if(!g.st.pass)g.fails.push('יציבות פרמטרים');if(!g.mc.pass)g.fails.push('מבחן ערבוב');g.ok=!g.fails.length;return g};
+  const VR={prev:[['החלקה 5',{sm:5}],['החלקה 20',{sm:20}]],sig:[['החלקה 5',{sm:5}],['החלקה 20',{sm:20}]],logit:[['ענישה ×0.5',{l9:.025}],['ענישה ×2',{l9:.1}],['חלון 350',{W:350}],['חלון 700',{W:700}]],logit3:[['ענישה ×0.5',{l3:.15}],['ענישה ×2',{l3:.6}],['חלון 350',{W:350}],['חלון 700',{W:700}]]};
+  const vx=[['ענישה ×0.5',{lx:.15}],['ענישה ×2',{lx:.6}],['חלון 350',{W:350}],['חלון 700',{W:700}]];
+  const vars=(m)=>(VR[m]||vx).map(([l,par])=>{const W=par.W||FCW,Pv=walkP(mkFit(par),['base',m],W);return{l,bd:mb(Pv[m],Pv.base)}});
+  const val={models:{},cands:{},KM:Math.max(1,ML.length-1)};
+  ML.filter(m=>m!='base').forEach(m=>{val.models[m]=gate(P[m],vars(m),val.KM)});
+  const cl=[0,1,2,3,4,5].map(j=>'x'+j).filter(id=>ML.indexOf(id)<0);val.KC=cl.length;
+  cl.forEach(id=>{const Pc=walkP(fit0,[id],FCW)[id];val.cands[id]=gate(Pc,vars(id),cl.length)});
+  out.val=val}
  const idx=[];for(let s=Math.max(60,n-1-FCW);s<=n-1-FCH;s++)idx.push(s);
- const ps={};FCM.forEach(m=>ps[m]=fit[m](idx)(n-1));
+ const ps={};ML.forEach(m=>ps[m]=fit0[m](idx)(n-1));
  const cn=decide(n-1,champ);
  let sd=0,mm=0;for(let i=n-20;i<n;i++)mm+=(rows[i].c/rows[i-1].c-1)/20;for(let i=n-20;i<n;i++)sd+=(rows[i].c/rows[i-1].c-1-mm)**2/19;
  out.next={p:ps[cn],champ:cn,base:ps.base,ps,sigma:Math.sqrt(sd*FCH),last:isoD(rows[n-1].d),c0:rows[n-1].c};
  return out}
+/* מדדי משטר שוק לתיעוד כל תחזית */
+function fcRegime(rows){let m=null;try{const mk=MK0();m=mk&&mk.on?mk.on(+rows[rows.length-1].d):null}catch(e){}
+ const c=rows.map(r=>r.c),n=c.length,sdv=i=>{let a=0,s=0;for(let j=i-19;j<=i;j++)a+=c[j]/c[j-1]-1;a/=20;for(let j=i-19;j<=i;j++)s+=(c[j]/c[j-1]-1-a)**2;return Math.sqrt(s/19)};
+ const cur=sdv(n-1),arr=[];for(let i=n-1;i>=n-250&&i>=21;i-=5)arr.push(sdv(i));arr.sort((x,y)=>x-y);
+ return{m:m==null?null:(m?1:0),v:cur>arr[arr.length>>1]?1:0}}
+/* מועמדים שאושרו (למניה) ורישום גרסאות */
+let FCAP=(()=>{try{return JSON.parse(localStorage.getItem('fc:ap')||'{}')}catch(e){return{}}})(),FREG=(()=>{try{return JSON.parse(localStorage.getItem('fc:reg')||'{}')}catch(e){return{}}})();
+function fcSaveAp(){try{localStorage.setItem('fc:ap',JSON.stringify(FCAP))}catch(e){}}
+function fcReg(k,type,arg){const L=FREG[k]=FREG[k]||[];let x=null;
+ if(type=='champ'){if(!arg||!arg.next)return;const last=[...L].reverse().find(e=>e.t=='אלוף');const txt=FCN[arg.next.champ]||arg.next.champ;if(!last||last.m!=arg.next.champ)x={d:isoD(new Date()),t:'אלוף',m:arg.next.champ,x:'המודל המוביל: '+txt}}
+ else x={d:isoD(new Date()),t:type,x:arg};
+ if(x){L.push(x);if(L.length>40)L.splice(0,L.length-40);try{localStorage.setItem('fc:reg',JSON.stringify(FREG))}catch(e){}}}
 function fc3way(nx,rows){const s=nx.sigma,mu=s*fcInv(Math.min(.95,Math.max(.05,nx.p))),th=FCWB;
  const up=1-fcPhi((th-mu)/s),dn=fcPhi((-th-mu)/s),c=rows.map(r=>r.c);let hu=0,hd=0,hw=0,hn=0;
  for(let i=Math.max(0,c.length-1-FCW);i+FCH<c.length;i++){const r=c[i+FCH]/c[i]-1;hn++;if(r>th)hu++;else if(r<-th)hd++;else hw++}
@@ -422,13 +467,16 @@ async function flSync(){if(!isHttp())return;try{const j=await(await fetch('/fore
 function flUpdate(k,rows,res){
  const L=FL_[k]=FL_[k]||[];
  const ix=d=>rows.findIndex(r=>isoD(r.d)==d);
- L.forEach(e=>{if(e.out==null){const i=ix(e.basedOn),nx=i>=0?rows[i+FCH]:null;if(nx){e.out=nx.c>e.c0?1:0;e.nd=isoD(nx.d)}}});
+ L.forEach(e=>{if(e.out==null){const i=ix(e.basedOn),nx=i>=0?rows[i+FCH]:null;if(nx){e.out=nx.c>e.c0?1:0;e.nd=isoD(nx.d);const dir=e.p>.5?1:-1;let mn=0,mx=0;rows.slice(i+1,i+FCH+1).forEach(r=>{const x=dir*(r.c/e.c0-1);mn=Math.min(mn,x);mx=Math.max(mx,x)});e.ret=nx.c/e.c0-1;e.mae=mn;e.mfe=mx}}});
  const lastE=L.length?L[L.length-1]:null,li=lastE?ix(lastE.basedOn):-1;
- if(res&&res.next&&!L.some(e=>e.basedOn==res.next.last)&&(!lastE||li<0||rows.length-1-li>=FCH))L.push({h:FCH,basedOn:res.next.last,c0:res.next.c0,p:res.next.p,pb:res.next.base,m:res.next.champ,made:new Date().toISOString(),out:null});
+ if(res&&res.next&&!L.some(e=>e.basedOn==res.next.last)&&(!lastE||li<0||rows.length-1-li>=FCH))L.push({h:FCH,rg:(()=>{try{return fcRegime(rows)}catch(e){return null}})(),basedOn:res.next.last,c0:res.next.c0,p:res.next.p,pb:res.next.base,m:res.next.champ,made:new Date().toISOString(),out:null});
  L.sort((a,b)=>a.basedOn<b.basedOn?-1:1);flSave()}
-function fcGet(k){const rows=fcRows(k),key=k+'|'+(rows.length?isoD(rows[rows.length-1].d):'')+'|'+rows.length+'|'+SIGV;
- if(FCC[key]===undefined){let r=null;try{r=fcCompute(rows)}catch(e){r=null}FCC[key]=r||'x';flUpdate(k,rows,r)}
- return{res:FCC[key],key,rows}}
+function fcKey(k,rows){return k+'|'+(rows.length?isoD(rows[rows.length-1].d):'')+'|'+rows.length+'|'+SIGV+'|'+(FCAP[k]||[]).join('')}
+function fcGet(k,val,noap){const rows=fcRows(k),key=fcKey(k,rows);
+ if(FCC[key]===undefined||(val&&FCC[key]&&FCC[key]!='x'&&!FCC[key].val)){let r=null;try{r=fcCompute(rows,{k,val})}catch(e){r=null}FCC[key]=r||'x';
+  if(val&&r&&r.val&&!noap){const nw=Object.keys(r.val.cands).filter(id=>r.val.cands[id].ok);if(nw.length){FCAP[k]=(FCAP[k]||[]).concat(nw);fcSaveAp();nw.forEach(id=>fcReg(k,'מועמד',FCN[id]+': עבר את כל הבדיקות והצטרף לתחרות'));return fcGet(k,true,true)}}
+  flUpdate(k,rows,r);fcReg(k,'champ',r)}
+ return{res:FCC[key],key:fcKey(k,rows),rows}}
 /* סריקת כל המניות + תיקון להשוואות מרובות (Bonferroni, חד-צדדי) */
 let FCSC={run:false,i:0,n:0,rows:[],skip:0,at:null,stop:false};
 function fcScan(auto){if(FCSC.run||!real)return;const keys=Object.keys(data);if(!keys.length)return;
@@ -452,11 +500,90 @@ function fcScanHtml(){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%';
  <div class="tbl"><table><thead><tr><th>מניה</th><th>t</th><th>פגיעה</th><th>שיפור Brier</th><th>סיכוי לעלייה השבוע</th><th>עובר סף מתוקן</th></tr></thead><tbody>${top.map(r=>`<tr><td>${r.k}</td><td class="num">${r.t.toFixed(2)}</td><td class="num">${pc(r.hit)}</td><td class="num">${r.bd.toFixed(4)}</td><td class="num">${pc(r.p)}</td><td>${r.t>=z1?'כן':'לא'}</td></tr>`).join('')}</tbody></table></div>
  <p class="sub">מוצגות 15 המניות עם ה-t הגבוה ביותר. נסרק ${FCSC.at?FCSC.at.toLocaleString('he-IL'):''}.</p><div class="bar"><button id="fc_scan">סרוק מחדש</button></div>`}
 function fcAuto(){if(!real)return;const k=FCS&&data[FCS]?FCS:(data['טבע']?'טבע':null);if(!k)return;try{fcGet(k)}catch(e){}}
+/* ===== סימולציית מנוע: כללי מסחר שנקבעו מראש, Backtest מול קווי ייחוס, ו-Monte Carlo ===== */
+const BTD={th:55,edge:true,fee:.1,amt:10000,cap:100000,sl:0,conf:false};
+let BTP=Object.assign({},BTD),BTK=null;
+const BTN=(()=>{try{return JSON.parse(localStorage.getItem('fc:btn')||'{}')}catch(e){return{}}})();
+function btMet(pn,cap,tr,wins){const n=pn.length;let eq=0,pk=0,dd=0;const r=pn.map(x=>x/cap),m=r.reduce((a,x)=>a+x,0)/(n||1),v=r.reduce((a,x)=>a+(x-m)**2,0)/Math.max(1,n-1);
+ pn.forEach(x=>{eq+=x;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq)});
+ return{total:eq,ret:eq/cap,dd:dd/cap,sharpe:v>0?m/Math.sqrt(v)*Math.sqrt(52):null,tr,win:tr?wins/tr:null}}
+function btEng(k,P){const rows=fcRows(k),g=fcGet(k).res;if(!g||g=='x'||!g.bt)return null;
+ const B=g.bt,n=rows.length,c=rows.map(r=>r.c),fee=P.fee/100,W=[];
+ const wk=t=>{let x=c[t+FCH]/c[t]-1;if(P.sl>0)for(let j=t+1;j<=t+FCH;j++){const r=c[j]/c[t]-1;if(r<=-P.sl/100){x=r;break}}return x-2*fee};
+ for(let t=B.ef;t<=B.tEnd;t+=FCH){const i=t-B.ef,p=B.CP[i],e=B.EG[i],sig=p>P.th/100&&(!P.edge||e>=1);W.push({t,d:isoD(rows[t].d),p,e,sig,x:wk(t),g:c[t+FCH]/c[t]-1})}
+ const nW=W.length;if(nW<8)return null;
+ const sz=w=>P.conf?P.amt*Math.max(.5,Math.min(1.5,(w.p-.5)/.1)):P.amt;
+ const pnE=W.map(w=>w.sig?sz(w)*w.x:0),trE=W.filter(w=>w.sig),winsE=trE.filter(w=>w.x>0).length;
+ const E=btMet(pnE,P.cap,trE.length,winsE);E.expo=trE.length/nW;
+ const pnA=W.map(w=>P.amt*w.x),A=btMet(pnA,P.cap,nW,W.filter(w=>w.x>0).length);A.expo=1;
+ const c0=c[B.ef],last=B.tEnd+FCH,pnH=W.map((w,i)=>{const a=c[w.t]/c0,b=c[Math.min(last,w.t+FCH)]/c0;return P.amt*(b-a)});pnH[0]-=P.amt*fee;pnH[nW-1]-=P.amt*fee;
+ const H=btMet(pnH,P.cap,1,pnH.reduce((a,x)=>a+x,0)>0?1:0);H.expo=1;
+ let sd=Math.round(c[B.ef]*1000)+nW;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const K=trE.length,NR=2000,rt=[];
+ for(let q=0;q<NR;q++){const idx=Array.from({length:nW},(_,i)=>i);for(let i=nW-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}let s=0;for(let i=0;i<K;i++)s+=P.amt*W[idx[i]].x;rt.push(s)}
+ rt.sort((a,b)=>a-b);const Rn={mean:rt.reduce((a,x)=>a+x,0)/NR,p5:rt[Math.floor(NR*.05)],p95:rt[Math.floor(NR*.95)],pct:rt.filter(x=>x<=E.total).length/NR,expo:K/nW};
+ let MC=null;
+ if(K>=5){const tp=trE.map(w=>sz(w)*w.x),N=5000,bs=[],ddl=[];
+  for(let q=0;q<N;q++){let s=0;for(let i=0;i<K;i++)s+=tp[Math.floor(rnd()*K)];bs.push(s)}bs.sort((a,b)=>a-b);
+  const sh=tp.slice();for(let q=0;q<2000;q++){for(let i=K-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]]}let e=0,pk=0,dd=0;sh.forEach(x=>{e+=x;pk=Math.max(pk,e);dd=Math.max(dd,pk-e)});ddl.push(dd/P.cap)}ddl.sort((a,b)=>a-b);
+  const srt=tp.slice().sort((a,b)=>b-a),top3=srt.slice(0,3).reduce((a,x)=>a+x,0),tot=tp.reduce((a,x)=>a+x,0);
+  MC={lossP:bs.filter(x=>x<0).length/N,p5:bs[Math.floor(N*.05)],p50:bs[N>>1],p95:bs[Math.floor(N*.95)],ddMed:ddl[ddl.length>>1],dd95:ddl[Math.floor(ddl.length*.95)],noTop3:tot-top3,top3,tot,K}}
+ const cum=a=>{let s=P.cap;return[s].concat(a.map(x=>s+=x))};
+ return{rows:nW,from:W[0].d,to:isoD(rows[last].d),E,A,H,Rn,MC,curves:{E:cum(pnE),A:cum(pnA),H:cum(pnH)},W}}
+function engHTML(k,P,R){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%',m=v=>(v>=0?'+':'')+Math.round(v).toLocaleString('he-IL')+' ₪',sh=v=>v==null?'–':v.toFixed(2);
+ const row=(l,x,extra)=>`<tr><td>${l}</td><td class="num ${x.total>=0?'up':'dn'}">${m(x.total)}</td><td class="num">${pc(x.ret)}</td><td class="num">${x.tr?pc(x.win):'–'}</td><td class="num">${pc(x.dd)}</td><td class="num">${sh(x.sharpe)}</td><td class="num">${x.tr}</td><td class="num">${extra}</td></tr>`;
+ const beats=R.E.total>R.A.total&&R.E.total>R.H.total&&R.E.total>R.Rn.mean,beatsN=[R.E.total>R.H.total,R.E.total>R.A.total,R.E.total>R.Rn.mean].filter(Boolean).length;
+ const all=[].concat(R.curves.E,R.curves.A,R.curves.H),mn=Math.min(...all),mx=Math.max(...all),sp=(mx-mn)||1,X=i=>i*580/(R.rows)+10,Yv=v=>170-(v-mn)/sp*155;
+ const pl=(a,st,d)=>`<polyline fill="none" style="stroke:${st}" stroke-width="2"${d?' stroke-dasharray="5 4"':''} points="${a.map((v,i)=>X(i).toFixed(1)+','+Yv(v).toFixed(1)).join(' ')}"/>`;
+ const mc=R.MC;
+ return`<h3>הכללים שנבדקו</h3><p class="sub">כניסה בסגירה בתאריך התחזית כשהסיכוי לעלייה מעל <b>${P.th}%</b>${P.edge?' ובתנאי שיש רמז ליתרון (t מעל 1, מחושב רק מהנתונים עד אותו תאריך)':''}. יציאה אחרי <b>${FCH}</b> ימי מסחר${P.sl?' או בסטופ-לוס '+P.sl+'% (נבדק לפי מחירי סגירה)':''}. עמלה <b>${P.fee}%</b> בכל כיוון. סכום קבוע ${P.amt.toLocaleString('he-IL')} ₪${P.conf?' (מותאם לרמת הביטחון)':''}, בלי שורט: "נטייה לירידה" ו"המתנה" = לא מחזיקים. הון התחלתי ${P.cap.toLocaleString('he-IL')} ₪. התקופה: ${R.from} עד ${R.to} (${R.rows} שבועות, כולם מחוץ לאימון).</p>
+ <h3>המנוע מול קווי ייחוס (אחרי עמלות)</h3>
+ <div class="tbl"><table><thead><tr><th></th><th>רווח/הפסד</th><th>תשואה על ההון</th><th>עסקאות רווחיות</th><th>Drawdown מקס׳</th><th>Sharpe</th><th>עסקאות</th><th>חשיפה</th></tr></thead><tbody>
+ ${row('<b>המנוע</b>',R.E,pc(R.E.expo))}${row('קנה והחזק',R.H,'100%')}${row('קנייה כל שבוע (בלי מנוע)',R.A,'100%')}
+ <tr><td>קנייה אקראית (אותה תדירות, ממוצע 2,000 הגרלות)</td><td class="num ${R.Rn.mean>=0?'up':'dn'}">${m(R.Rn.mean)}</td><td colspan="2" class="num">טווח 5%–95%: ${m(R.Rn.p5)} עד ${m(R.Rn.p95)}</td><td colspan="3"></td><td class="num">${pc(R.Rn.expo)}</td></tr></tbody></table></div>
+ <p class="${beats?'up':'dn'} b">${R.E.tr==0?'המנוע לא נכנס לאף עסקה בתקופה: לא היה אות שעמד בכללים.':beats?'המנוע עוקף את שלושת קווי הייחוס אחרי עמלות. עדיין צריך לבדוק אם זה יציב (למטה).':'המנוע עוקף '+beatsN+' מתוך 3 קווי ייחוס אחרי עמלות. אין כאן ערך מסחרי מוכח.'}${R.E.tr?' המנוע ניצח את '+pc(R.Rn.pct)+' מהגרלות הקנייה האקראית.':''}</p>
+ <svg viewBox="0 0 600 180" style="width:100%;height:180px;direction:ltr" role="img" aria-label="עקומת הון"><line x1="10" x2="590" y1="${Yv(P.cap).toFixed(1)}" y2="${Yv(P.cap).toFixed(1)}" style="stroke:var(--line)"/>${pl(R.curves.H,'var(--mut)',true)}${pl(R.curves.A,'var(--hold)')}${pl(R.curves.E,'var(--acc)')}</svg>
+ <p class="sub">עקומת הון (שבועות): <b style="color:var(--acc)">מנוע</b> · <b style="color:var(--hold)">קנייה כל שבוע</b> · <b>קנה והחזק</b> (מקווקו). הקו האפור הוא ההון ההתחלתי.</p>
+ <h3>בדיקת חוסן (Monte Carlo)</h3>${mc?`<div class="tbl"><table><tbody>
+ <tr><td>סיכוי להפסד כולל (דגימה חוזרת של ${mc.K} העסקאות, 5,000 פעמים)</td><td class="num ${mc.lossP>.3?'dn':''}">${pc(mc.lossP)}</td></tr>
+ <tr><td>טווח רווח/הפסד כולל (5% / חציון / 95%)</td><td class="num">${m(mc.p5)} / ${m(mc.p50)} / ${m(mc.p95)}</td></tr>
+ <tr><td>Drawdown בערבוב סדר העסקאות (חציון / 95%)</td><td class="num">${pc(mc.ddMed)} / ${pc(mc.dd95)}</td></tr>
+ <tr><td>בלי 3 העסקאות הטובות ביותר (${m(mc.top3)} מתוך ${m(mc.tot)})</td><td class="num ${mc.noTop3>=0?'up':'dn'}">${m(mc.noTop3)}</td></tr></tbody></table></div><p class="sub">${mc.tot<0?'המנוע הפסיד כבר עם שלוש העסקאות הטובות ביותר.':mc.noTop3>=0?'הרווח נשאר גם בלי שלוש העסקאות הטובות ביותר.':'הרווח תלוי בשלוש עסקאות בודדות: סימן לחוסר יציבות.'} ${mc.K<30?'עם '+mc.K+' עסקאות בלבד, כל הטווחים רחבים מאוד ולא ניתן להסיק מהם הרבה.':''}</p>`:'<p class="sub">פחות מ-5 עסקאות: אין מספיק כדי לבדוק חוסן.</p>'}
+ <p class="sub">הנחות: כניסה ויציאה במחיר הסגירה, בלי החלקה (slippage) ובלי מס. סימולציה על עבר, אין בה ערובה לעתיד. כללים שנקבעו אחרי שראית את התוצאות הם התאמת יתר: בדוק זאת מול המונה למעלה.</p>`}
+function openEng(){
+ const ks=Object.keys(data).sort((a,b)=>a.localeCompare(b,'he'));if(!ks.length){openD('<h2>סימולציית מנוע</h2><p class="sub">אין נתונים.</p>');return}
+ if(!BTK||!data[BTK])BTK=data['טבע']?'טבע':ks[0];const k=BTK,P=BTP,fld=(id,l,v,st)=>`<label class="fl">${l} <input id="${id}" type="number" step="${st||'any'}" value="${v}" style="width:80px;font:inherit"></label>`;
+ const tried=(BTN[k]||[]).length;
+ openD(`<h2>סימולציית מנוע התחזית</h2>${demoNote()}<p class="sub">מסחר מדומה לפי תחזית שבועית של המנוע. הכללים נקבעו מראש (ברירות המחדל) ומופעלים רק על חלון ה-Out-of-sample. איך האיתות הרגיל מתפקד כמסחר? ראה "מסחר אוטומטי". איך החיזוי מתפקד כמנבא? <button class="chip" id="lk_fc2">מנוע תחזית</button></p>
+ <div class="bar"><select id="e_k" aria-label="מניה" style="font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px">${ks.map(x=>`<option${x==k?' selected':''}>${x}</option>`).join('')}</select></div>
+ <div>${fld('e_th','סף סיכוי לעלייה (%)',P.th)}${fld('e_fee','עמלה % לכל כיוון',P.fee)}${fld('e_amt','סכום לעסקה (₪)',P.amt)}${fld('e_cap','הון התחלתי (₪)',P.cap)}${fld('e_sl','סטופ-לוס % (0 = כבוי)',P.sl)}
+ <label class="fl"><input id="e_edge" type="checkbox"${P.edge?' checked':''}> דרוש רמז ליתרון (t מעל 1)</label> <label class="fl"><input id="e_conf" type="checkbox"${P.conf?' checked':''}> גודל לפי רמת הביטחון</label></div>
+ <div class="bar"><button id="e_run" class="on">הרץ סימולציה</button><button id="e_def">ברירות מחדל</button></div>
+ <p class="sub">שילובי כללים שנוסו במניה הזו: <b>${tried}</b>. ככל שמנסים יותר שילובים עד שמוצאים אחד שעובד, גדל הסיכוי שזה מקרי.</p><div id="e_res"></div>`);
+ $('lk_fc2').onclick=()=>{T2='fc';show(2)};
+ $('e_k').onchange=()=>{BTK=$('e_k').value;openEng()};
+ $('e_def').onclick=()=>{BTP=Object.assign({},BTD);openEng()};
+ $('e_run').onclick=()=>{const v=id=>parseFloat($(id).value),q={th:v('e_th'),edge:$('e_edge').checked,fee:v('e_fee'),amt:v('e_amt'),cap:v('e_cap'),sl:v('e_sl')||0,conf:$('e_conf').checked};
+  if(!(q.th>=50&&q.th<=95)||!(q.fee>=0)||!(q.amt>0)||!(q.cap>0)){$('e_res').innerHTML='<p class="dn">ערכים לא תקינים (הסף בין 50 ל-95).</p>';return}
+  BTP=q;const sg=JSON.stringify(q);const L=BTN[k]=BTN[k]||[];if(L.indexOf(sg)<0){L.push(sg);try{localStorage.setItem('fc:btn',JSON.stringify(BTN))}catch(e){}}
+  $('e_res').innerHTML='<p class="sub">מחשב…</p>';
+  setTimeout(()=>{let R=null;try{R=btEng(k,q)}catch(e){R=null}$('e_res').innerHTML=R?engHTML(k,q,R):'<p class="sub">אין מספיק היסטוריה למניה הזו (נדרשות כ-500 ימי מסחר) או מעט מדי שבועות לבדיקה.</p>'},30)}}
+function gateHtml(g){const ok=x=>x?'<b class="up">PASS</b>':'<b class="dn">FAIL</b>';
+ return`<div class="tbl"><table><thead><tr><th>בדיקה</th><th>תוצאה</th><th></th></tr></thead><tbody>
+ <tr><td>Out-of-sample מול קו הבסיס</td><td class="num">t=${g.oos.t.toFixed(2)} (סף ${g.oos.z.toFixed(2)}) · שיפור Brier ${g.oos.bd.toFixed(4)}</td><td>${ok(g.oos.pass)}</td></tr>
+ <tr><td>Walk-forward (6 חלונות)</td><td class="num">${g.wf.wins} מתוך 6 חלונות עוקפים את קו הבסיס (נדרשים 5)</td><td>${ok(g.wf.pass)}</td></tr>
+ <tr><td>יציבות פרמטרים</td><td class="num">${g.st.wins} מתוך ${g.st.n} וריאציות עוקפות: ${g.st.list.map(x=>x.l+' ('+(x.bd>0?'+':'')+x.bd.toFixed(4)+')').join(' · ')}</td><td>${ok(g.st.pass)}</td></tr>
+ <tr><td>מבחן ערבוב (Monte Carlo)</td><td class="num">p=${g.mc.p.toFixed(3)} (סף ${g.mc.thr.toFixed(4)})</td><td>${ok(g.mc.pass)}</td></tr>
+ </tbody></table></div><p><b>סטטוס: ${g.ok?'<span class="up">מאושר</span>':'<span class="dn">נדחה</span>'}</b>${g.fails.length?' · נכשל ב: '+g.fails.join(', '):''}</p>`}
+function condHtml(done){const pc=v=>v==null?'–':(v*100).toFixed(0)+'%',G=[['שוק תומך (מעל ממוצע 50)',e=>e.rg&&e.rg.m==1],['שוק חלש',e=>e.rg&&e.rg.m==0],['תנודתיות גבוהה',e=>e.rg&&e.rg.v==1],['תנודתיות נמוכה',e=>e.rg&&e.rg.v==0],['הכל',e=>true]];
+ const rows=G.map(([l,f])=>{const a=done.filter(f);if(!a.length)return'';const h=a.filter(e=>(e.p>.5)==(e.out==1)).length,ma=a.filter(e=>e.mae!=null),av=k=>ma.length?(ma.reduce((x,e)=>x+e[k],0)/ma.length*100).toFixed(1)+'%':'–';return`<tr><td>${l}</td><td class="num">${a.length}</td><td class="num">${pc(h/a.length)}</td><td class="num">${av('mae')}</td><td class="num">${av('mfe')}</td></tr>`}).join('');
+ return rows?`<div class="tbl"><table><thead><tr><th>תנאי</th><th>תחזיות</th><th>פגיעה</th><th>נדידה נגד (MAE)</th><th>נדידה בעד (MFE)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="sub">יצטבר ככל שתחזיות יתממשו.</p>'}
+let FCVB=null;
 function openFC(){
  const ks=Object.keys(data);if(!ks.length){openD('<h2>מנוע תחזית</h2><p class="sub">אין נתונים.</p>');return}
  if(!FCS||!data[FCS])FCS=data['טבע']?'טבע':ks[0];const k=FCS;
- const rows=fcRows(k),key=k+'|'+(rows.length?isoD(rows[rows.length-1].d):'')+'|'+rows.length+'|'+SIGV;
- if(FCC[key]===undefined){openD(`<h2>מנוע תחזית</h2><p class="sub">מריץ מחזור למידה (Walk-Forward) על ${rows.length} ימים…</p>`);setTimeout(()=>{fcGet(k);if(cur==2&&T2=='fc'&&FCS==k)openFC()},40);return}
+ const rows=fcRows(k),key=fcKey(k,rows),cc=FCC[key];
+ if(cc===undefined||FCVB===k){const full=FCVB===k;FCVB=null;openD(`<h2>מנוע תחזית</h2><p class="sub">${full?'מריץ צינור בדיקות מלא וחיפוש מדדים (כמה שניות)…':'מריץ מחזור למידה (Walk-Forward) על '+rows.length+' ימים…'}</p>`);setTimeout(()=>{fcGet(k,full);if(cur==2&&T2=='fc'&&FCS==k)openFC()},40);return}
  const res=FCC[key],sel_=`<select id="fc_k" aria-label="מניה" style="font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px">${ks.sort((a,b)=>a.localeCompare(b,'he')).map(x=>`<option${x==k?' selected':''}>${x}</option>`).join('')}</select>`;
  const pc=v=>v==null?'–':(v*100).toFixed(1)+'%',bf=v=>v==null?'–':v.toFixed(4);
  if(res=='x'){openD(`<h2>מנוע תחזית</h2><div class="bar">${sel_}</div><p class="sub">אין מספיק היסטוריה למניה הזו (נדרשות לפחות כ-500 ימי מסחר).</p>`);$('fc_k').onchange=()=>{FCS=$('fc_k').value;openFC()};return}
@@ -464,11 +591,13 @@ function openFC(){
  const verdict=t>=2?['up','יתרון מובהק סטטיסטית על קו הבסיס (t='+t.toFixed(1)+'). עדיין נבדקו 5 מודלים, ולכן יש להתייחס בזהירות.']:t>=1?['','רמז ליתרון קטן על קו הבסיס (t='+t.toFixed(1)+'), אבל לא מובהק.']:['dn','אין יתרון מוכח על קו הבסיס (t='+t.toFixed(1)+'). התחזית דומה לשכיחות ההיסטורית.'];
  const edge=t>=1,rec=!edge?['אין יתרון','המנוע לא מוסיף מידע מעבר לנטייה ההיסטורית ('+pc(nx.base)+' עלייה בשבוע). אין כאן סימן לקנייה או למכירה.','']:nx.p>.55?['נטייה לעלייה','יש רמז ליתרון והסיכוי לעלייה השבוע מעל 55%.','up']:nx.p<.45?['נטייה לירידה','יש רמז ליתרון והסיכוי לעלייה השבוע מתחת ל-45%.','dn']:['אין נטייה ברורה','יש רמז ליתרון, אבל הסיכוי קרוב ל-50% ולכן אין סימן ברור.',''];
  const L=(FL_[k]||[]).filter(e=>e.h==FCH),done=L.filter(e=>e.out!=null),lb=done.length?done.reduce((a,e)=>a+(e.p-e.out)**2,0)/done.length:null,lbb=done.length?done.reduce((a,e)=>a+(e.pb-e.out)**2,0)/done.length:null,lh=done.length?done.filter(e=>(e.p>.5)==(e.out==1)).length/done.length:null;
- const mrows=FCM.map(m=>`<tr><td>${FCN[m]}${m==nx.champ?' <b>(מוביל)</b>':''}</td><td class="num">${bf(res.models[m].brier)}</td><td class="num">${pc(res.models[m].hit)}</td><td class="num">${pc(nx.ps[m])}</td><td class="num">${pc(1-nx.ps[m])}</td></tr>`).join('');
+ const VS=m=>m=='base'?'ייחוס':res.val&&res.val.models[m]?(res.val.models[m].ok?'<b class="up">מאושר</b>':'<span class="dn">נדחה</span>'):'–';
+ const mrows=res.mlist.map(m=>`<tr><td>${FCN[m]}${m==nx.champ?' <b>(מוביל)</b>':''}</td><td class="num">${bf(res.models[m].brier)}</td><td class="num">${pc(res.models[m].hit)}</td><td class="num">${pc(nx.ps[m])}</td><td class="num">${pc(1-nx.ps[m])}</td><td>${VS(m)}</td></tr>`).join('');
  const crow=res.calib.map(b=>`<tr><td class="num">${b.a<=0?'עד 45%':b.b>1?'מעל 60%':Math.round(b.a*100)+'–'+Math.round(b.b*100)+'%'}</td><td class="num">${b.c}</td><td class="num">${pc(b.p)}</td><td class="num">${pc(b.y)}</td></tr>`).join('');
  const swrow=res.switches.length?res.switches.map(s=>`<tr><td class="num">${s.d}</td><td>${FCN[s.from]}</td><td>${FCN[s.to]}</td></tr>`).join(''):'<tr><td colspan="3" class="sub">לא היו החלפות.</td></tr>';
  const lrow=L.slice(-10).reverse().map(e=>`<tr><td class="num">${e.basedOn}</td><td class="num">${pc(e.p)}</td><td>${FCN[e.m]||e.m}</td><td>${e.out==null?'ממתין':e.out?'עלייה':'ירידה'}</td></tr>`).join('');
  openD(`<h2>מנוע תחזית · שבועי (${FCH} ימי מסחר)</h2>${demoNote()}
+ <p class="sub">כאן נבדק החיזוי כהסתברות. איך החיזוי מתפקד כמסחר עם עמלות? ראה <button class="chip" id="lk_eng3">סימולציית מנוע</button>. איך האיתות הרגיל מתפקד כרווח? ראה לשונית אסטרטגיה.</p>
  <div class="bar">${sel_}<button id="fc_rc">חשב מחדש</button></div>
  ${fcScanHtml()}
  <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0"><b style="font-size:18px" class="${rec[2]}">${rec[0]}</b><div class="sub">${rec[1]}</div></div>
@@ -477,8 +606,8 @@ function openFC(){
  <p class="sub">${isB?'כרגע אין מודל שמנצח את קו הבסיס, ולכן התחזית היא שכיחות העלייה ההיסטורית. זו תוצאה תקינה.':'המודל המוביל כרגע: <b>'+FCN[nx.champ]+'</b>.'} תנודה שבועית טיפוסית: ±${(nx.sigma*100).toFixed(1)}% (זו לא תחזית כיוון).</p>
  <p class="${verdict[0]} b">${verdict[1]}</p>
  <h3>ביצועי המנוע מחוץ למדגם</h3><p class="sub">${res.ef} עד ${res.et} (${C.mA} ימים, ${C.m} שבועות בלתי תלויים לבדיקת מובהקות). כל תחזית נעשתה רק מנתוני העבר. מדד Brier נמוך יותר = טוב יותר. הציון של קו בסיס מראה מה שווה "ניחוש חכם".</p>
- <div class="tbl"><table><thead><tr><th>מודל</th><th>Brier</th><th>פגיעה</th><th>עלייה השבוע</th><th>ירידה השבוע</th></tr></thead><tbody>${mrows}</tbody></table></div>
- <h3>הסבר על כל מודל</h3>${FCM.map(m=>{const d=FCD[m],r=res.models[m];return`<details style="margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px"><summary><b>${d.t}</b>${m==nx.champ?' (מוביל כרגע)':''} · עלייה ${pc(nx.ps[m])} · ירידה ${pc(1-nx.ps[m])}</summary><p><b>מה הוא עושה:</b> ${d.w}</p><p><b>איך:</b> ${d.h}</p><p><b>חוזקות:</b> ${d.g}</p><p><b>חולשות:</b> ${d.b}</p><p class="sub">מחוץ למדגם: Brier ${bf(r.brier)} (קו בסיס ${bf(res.models.base.brier)}) · פגיעה ${pc(r.hit)}</p></details>`}).join('')}
+ <div class="tbl"><table><thead><tr><th>מודל</th><th>Brier</th><th>פגיעה</th><th>עלייה השבוע</th><th>ירידה השבוע</th><th>בדיקה</th></tr></thead><tbody>${mrows}</tbody></table></div>
+ <h3>הסבר על כל מודל</h3>${res.mlist.map(m=>{const d=FCD[m]||{t:FCN[m],w:'רגרסיה לוגיסטית פשוטה (3 המדדים של "רגרסיה פשוטה") שמוסיפה מדד אחד: '+((FCXI[m]||['',''])[1])+'.',h:'מועמד שנבדק בצינור הבדיקה ואושר להצטרף לתחרות. אותה שיטת אימון כמו הרגרסיה הפשוטה, עם מדד נוסף אחד.',g:'בודק בצורה מבוקרת אם מדד אחד נוסף מוסיף מידע.',b:'מדד נוסף מגדיל את הסיכוי להתאמת יתר. לכן הוא חייב לעבור את כל הבדיקות.'},r=res.models[m],gt=res.val&&res.val.models[m];return`<details style="margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px"><summary><b>${d.t}</b>${m==nx.champ?' (מוביל כרגע)':''} · עלייה ${pc(nx.ps[m])} · ירידה ${pc(1-nx.ps[m])}</summary><p><b>מה הוא עושה:</b> ${d.w}</p><p><b>איך:</b> ${d.h}</p><p><b>חוזקות:</b> ${d.g}</p><p><b>חולשות:</b> ${d.b}</p><p class="sub">מחוץ למדגם: Brier ${bf(r.brier)} (קו בסיס ${bf(res.models.base.brier)}) · פגיעה ${pc(r.hit)}</p>${gt?gateHtml(gt):''}</details>`}).join('')}
  <p class="sub">Brier: ממוצע ריבועי ההפרש בין הסיכוי שהמודל נתן לבין מה שקרה (1 אם עלה, 0 אם ירד). נמוך יותר = טוב יותר, ו-0.25 הוא ציון של "ניחוש 50%".</p>
  <p>המנוע (אלוף בכל תאריך): Brier <b>${bf(C.brier)}</b> מול ${bf(res.models.base.brier)} בקו הבסיס · פגיעה <b>${pc(C.hit)}</b> · ${res.swCount} החלפות אלוף</p>
  <h3>כיול</h3><p class="sub">כשהמנוע אומר X%, האם באמת עלה בערך X% מהמקרים?</p>
@@ -487,6 +616,7 @@ function openFC(){
  <p>כרגע MACD <b>${mw.now?'מעל':'מתחת'}</b> קו האיתות. בסגירה הבאה תהיה חציה אם המחיר ${mw.now?'ייסגר מתחת':'ייסגר מעל'} <b>${cx.x.toFixed(2)}</b> (${((cx.x/cx.last-1)*100).toFixed(1)}% מהסגירה האחרונה). זה חישוב מדויק, לא תחזית.</p>
  <p>בעוד ${FCH} ימי מסחר: סיכוי ש-MACD יהיה מעל קו האיתות <b>${f(mw.pAbove)}</b> · סיכוי למצב הפוך ממה שהוא היום (חציה) <b>${f(mw.pCross)}</b>.</p>
  <p class="sub">${mw.edge?'ההסתברות נבנתה מסימולציה של 2,000 מסלולי מחיר, עם נטייה כלפי מעלה או מטה לפי תחזית המנוע.':'אין יתרון מוכח למנוע, ולכן הסימולציה מניחה נטייה אפס: התוצאה משקפת רק את התנודתיות ואת המרחק מקו האיתות, לא כיוון.'} זו הערכה על הנחות פשוטות (התפלגות נורמלית), ולא נבדקה מול תוצאות בפועל.</p>`})()}
+ ${(()=>{const v=res.val;if(!v)return`<h3>צינור בדיקות וחיפוש מדדים</h3><p class="sub">בדיקה מלאה לכל מודל (Out-of-sample, Walk-forward ב-6 חלונות, יציבות פרמטרים, מבחן ערבוב) וחיפוש אוטומטי של מדדים נוספים. לוקחת כמה שניות, ולכן רצה לפי בקשה.</p><div class="bar"><button id="fc_val">הרץ בדיקות מלאות</button></div>`;const ids=Object.keys(v.cands);return`<h3>חיפוש מדדים אוטומטי</h3><p class="sub">המנוע מנסה להוסיף לרגרסיה הפשוטה מדד אחד בכל פעם מתוך ${6} מדדים קבועים. מועמד מצטרף לתחרות רק אם הוא עובר את כל ארבע הבדיקות, והסף מתוקן להשוואות מרובות (${v.KC||0} מועמדים נבדקו כעת). המנוע עצמו לא מאשר את עצמו: הבדיקות מבוססות רק על תחזיות שנעשו לפני שהתוצאה ידועה.</p>${ids.length?`<div class="tbl"><table><thead><tr><th>מועמד</th><th>t</th><th>Walk-forward</th><th>יציבות</th><th>ערבוב (p)</th><th>סטטוס</th></tr></thead><tbody>${ids.map(id=>{const g=v.cands[id];return`<tr><td>${FCXI[id][0]}</td><td class="num">${g.oos.t.toFixed(2)}</td><td class="num">${g.wf.wins}/6</td><td class="num">${g.st.wins}/${g.st.n}</td><td class="num">${g.mc.p.toFixed(3)}</td><td>${g.ok?'<b class="up">אושר</b>':'<span class="dn">נדחה</span> ('+g.fails.join(', ')+')'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">כל המועמדים כבר נבדקו ואושרו.</p>'}${(FCAP[k]||[]).length?`<p class="sub">מועמדים שהצטרפו לתחרות במניה הזו: ${(FCAP[k]||[]).map(id=>FCN[id]).join(', ')}. <button id="fc_ap0">אפס מועמדים</button></p>`:''}`})()}
  <h3>תחזית רק כשיש ביטחון</h3><p class="sub">אם המנוע היה מתחייב רק כשהסיכוי רחוק מ-50% בלפחות X נקודות: באיזה אחוז מהזמן היה מנבא, ומה אחוז הפגיעה? הטווח הסטטיסטי (95%) מחושב לפי שבועות בלתי תלויים, ולכן הוא רחב. יעד: ${FCTG*100}%.</p>
  <div class="tbl"><table><thead><tr><th>ביטחון לפחות</th><th>כיסוי</th><th>שבועות</th><th>פגיעה</th><th>טווח 95%</th><th>80%?</th></tr></thead><tbody>${res.sel.map(r=>{const ok=r.ne<8?'מעט נתונים':r.lo>=FCTG?'כן':r.hi<FCTG?'לא':'לא ידוע';const cur=Math.abs(nx.p-.5)>=r.th&&r.c>0;return`<tr><td class="num">${r.th?'±'+Math.round(r.th*100)+' נק׳':'כולן'}${cur?' <b>(התחזית הנוכחית)</b>':''}</td><td class="num">${pc(r.cov)}</td><td class="num">${r.ne}</td><td class="num">${pc(r.hit)}</td><td class="num">${r.lo==null?'–':pc(r.lo)+'–'+pc(r.hi)}</td><td>${ok}</td></tr>`}).join('')}</tbody></table></div>
  <p class="sub">הסף נבדק על אותו מדגם, ולכן גם שורה שנראית טובה צריכה אישור ביומן החי לפני שסומכים עליה.</p>
@@ -495,9 +625,14 @@ function openFC(){
  <p class="sub">${done.length?`${done.length} תחזיות שהתממשו · Brier ${bf(lb)} מול ${bf(lbb)} בקו הבסיס · פגיעה ${pc(lh)}`:'היומן מתחיל להצטבר מהיום: כל שבוע (${FCH} ימי מסחר) נרשמת תחזית לפני שהתוצאה ידועה, ולאחר מכן מחושב הציון שלה.'}${isHttp()?' נשמר גם בקובץ forecast.json בתיקיית האפליקציה.':' בנייד נשמר בדפדפן של המכשיר.'}</p>
  ${(()=>{const n=done.length,h=done.filter(e=>(e.p>.5)==(e.out==1)).length,ci=fcWil(h,n),cf=done.filter(e=>Math.abs(e.p-.5)>=.1),hc=cf.filter(e=>(e.p>.5)==(e.out==1)).length,cc=fcWil(hc,cf.length);const st=n<20?'מעט נתונים (נדרשות לפחות 20 תחזיות שהתממשו)':ci[0]>=FCTG?'היעד הושג בביטחון סטטיסטי':ci[1]<FCTG?'היעד לא הושג':'עדיין לא ידוע';return`<p><b>מעקב מול יעד ${FCTG*100}%:</b> ${n?pc(h/n)+' פגיעה ('+h+' מתוך '+n+')'+(ci[0]!=null?' · טווח 95%: '+pc(ci[0])+'–'+pc(ci[1]):''):'אין עדיין תחזיות שהתממשו'} · <b>${st}</b></p><p class="sub">רק תחזיות בביטחון ±10 נק׳ ומעלה: ${cf.length?pc(hc/cf.length)+' ('+hc+' מתוך '+cf.length+') · טווח '+pc(cc[0])+'–'+pc(cc[1]):'אין עדיין'}. תחזית אחת נרשמת בשבוע, ולכן הצטברות של מספר משמעותי לוקחת חודשים.</p>`})()}
  ${lrow?`<div class="tbl"><table><thead><tr><th>מבוסס על</th><th>סיכוי לעלייה</th><th>מודל</th><th>תוצאה</th></tr></thead><tbody>${lrow}</tbody></table></div>`:''}
+ <h3>תנאי שוק והנדידה במהלך השבוע</h3><p class="sub">כל תחזית נרשמת עם המשטר בזמן הרישום (מצב השוק ותנודתיות מול החציון השנתי), ולאחר מכן הנדידה בפועל בימי השבוע: MAE = כמה המחיר נע נגד כיוון התחזית, MFE = כמה בעדה.</p>${condHtml(done)}
+ <h3>יומן גרסאות ואירועים</h3>${(FREG[k]||[]).length?`<div class="tbl"><table><thead><tr><th>תאריך</th><th>סוג</th><th>אירוע</th></tr></thead><tbody>${(FREG[k]||[]).slice(-12).reverse().map(e=>`<tr><td class="num">${e.d}</td><td>${e.t}</td><td>${e.x}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">אין עדיין אירועים.</p>'}
  <div class="bar"><button id="fc_rs">איפוס יומן המניה</button></div>
  <p class="sub">המנוע מתאמן מחדש כל ${FCR} ימי מסחר על ${FCW} הימים האחרונים. אלוף מוחלף רק אם הוא טוב בלפחות ${FCMARG} ב-Brier מהאלוף הנוכחי לאורך ${FCV} ימים. זה כלי לימוד ובדיקה, לא המלצה, ואינו ייעוץ השקעות. התחזיות הן הסתברויות: גם תחזית נכונה בסטטיסטיקה טועה בחלק מהימים.</p>`);
  $('fc_k').onchange=()=>{FCS=$('fc_k').value;openFC()};
+ if($('fc_ap0'))$('fc_ap0').onclick=()=>{delete FCAP[k];fcSaveAp();fcReg(k,'מועמד','איפוס מועמדים שאושרו');openFC()};
+ if($('lk_eng3'))$('lk_eng3').onclick=()=>{T3='eng';show(3)};
+ if($('fc_val'))$('fc_val').onclick=()=>{FCVB=k;openFC()};
  if($('fc_scan'))$('fc_scan').onclick=()=>{fcScan(false);openFC()};if($('fc_stop'))$('fc_stop').onclick=()=>{FCSC.stop=true};
  $('fc_rc').onclick=()=>{delete FCC[key];openFC()};
  $('fc_rs').onclick=()=>{if(confirm('למחוק את יומן התחזיות של '+k+'?')){FL_[k]=[];flSave();flUpdate(k,fcRows(k),FCC[key]);openFC()}}}
@@ -521,7 +656,7 @@ function openD(html){if(cur!=1&&$('vb'+cur))$('vb'+cur).innerHTML=html;else{$('d
 function applyTheme(){const d=document.documentElement;if(cur==1)d.dataset.theme='dark';else if(thm)d.dataset.theme=thm;else delete d.dataset.theme;$('th').hidden=cur==1}
 function tabs(id,list,k0,fn){const b=$(id);b.innerHTML='';list.forEach(([k,t])=>{const x=document.createElement('button');x.textContent=t;x.className=k0==k?'on':'';x.onclick=()=>fn(k);b.append(x)})}
 function tab2(k){T2=k;$('vb2').innerHTML='';tabs('t2',[['str','אסטרטגיה'],['fc','מנוע תחזית'],['cmp','השוואה לבורסה']],k,tab2);$('sp2').hidden=k!='str';if(k=='str'){STRM='res';openStr()}else if(k=='fc')openFC();else openCmp()}
-function tab3(k){T3=k;$('vb3').innerHTML='';tabs('t3',[['pf','תיק מדומה'],['auto','מסחר אוטומטי'],['tax','אומדן מס']],k,tab3);if(k=='pf')openPF();else if(k=='tax')openPF(null,'tax');else{STRM='sim';openStr()}}
+function tab3(k){T3=k;$('vb3').innerHTML='';tabs('t3',[['pf','תיק מדומה'],['auto','מסחר אוטומטי'],['eng','סימולציית מנוע'],['tax','אומדן מס']],k,tab3);if(k=='pf')openPF();else if(k=='tax')openPF(null,'tax');else if(k=='eng')openEng();else{STRM='sim';openStr()}}
 function show(v){
  if($('dlg').open)$('dlg').close();cur=v;
  [1,2,3,4].forEach(i=>{$('v'+i).hidden=i!=v;$('nv'+i).classList.toggle('act',i==v);if(i>1)$('vb'+i).innerHTML=''});$('dbody').innerHTML='';
@@ -943,7 +1078,7 @@ function toggleAuto(){
 function openStr(res,mode){
  mode=mode||STRM;
  const S=PF.str||DEF,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
- const head=`<p class="sub">גרסת איתות פעילה: <b>${SIGV=='v2'?'משופר (v2)':'מקורי (v1)'}</b>. אפשר להחליף אותה בלשונית אסטרטגיה במחקר.</p>`;
+ const head=`<p class="sub">גרסת איתות פעילה: <b>${SIGV=='v2'?'משופר (v2)':'מקורי (v1)'}</b>. אפשר להחליף אותה בלשונית אסטרטגיה במחקר.</p><p class="sub">${mode=='sim'?'מסחר לפי תחזית המנוע? ראה <button class="chip" id="lk_eng">סימולציית מנוע</button>':'איך האיתות מתפקד כמנבא של השבוע הבא? ראה <button class="chip" id="lk_fc">מנוע תחזית</button>. כאן נבדק האיתות כחוקי מסחר (רווח ועמלות).'}</p>`;
  const A=`
  ${fld('s_pos','גודל פוזיציה (% משווי התיק)',S.pos)}${fld('s_max','מקסימום מניות במקביל',S.max)}${fld('s_stop','סטופ-לוס (% ירידה מעלות)',S.stop)}${fld('s_take','מימוש רווח (% עלייה, 0 = כבוי)',S.take)}${fld('s_cool','צינון אחרי מכירה (ימים)',S.cool)}${fld('s_hold','החזקה מינימלית לפני מכירה לפי איתות (ימים)',S.hold)}
  <div class="bar"><button id="s_bt">בדיקה על כל התקופה (לא לאימות)</button><button id="s_au" class="${PF.autoOn?'on':''}">מסחר אוטומטי: ${PF.autoOn?'פעיל (לחץ לכיבוי)':'כבוי (לחץ להפעלה)'}</button></div>`,B=`
@@ -953,6 +1088,7 @@ function openStr(res,mode){
  <h3>סימולציה חיה</h3><div id="s_live">${liveHTML()}</div><div class="bar"><button id="s_lv">${PF.live?'התחל מחדש (מאפס את התיק)':'התחל מעקב סימולציה חיה'}</button></div>`,N=`
  <p class="sub">הכללים: קנייה באיתות "קנייה" (לפי ציון, עד המקסימום), מכירה באיתות "מכירה", בסטופ-לוס או במימוש רווח. המסחר האוטומטי פועל רק כשהסורק פתוח, על נתונים אמיתיים, ורק בתיק המדומה. הפעלה מאפשרת קניות מיידיות לפי האיתותים הנוכחיים. זה כלי בדיקה ואינו ייעוץ השקעות.</p>`;
  openD(mode=='sim'?`<h2>מסחר אוטומטי (סימולציה)</h2>${demoNote()}${head}${A}${R}${L}${N}`:`<h2>אימות האסטרטגיה</h2>${demoNote()}${head}${B}${R}`);
+ if($('lk_fc'))$('lk_fc').onclick=()=>{T2='fc';show(2)};if($('lk_eng'))$('lk_eng').onclick=()=>{T3='eng';show(3)};
  if($('s_bt'))$('s_bt').onclick=()=>{const S=readS();$('s_res').innerHTML='<p class="sub">מחשב…</p>';setTimeout(()=>{$('s_res').innerHTML=btHTML(backtest(S))},30)};
  if($('s_au'))$('s_au').onclick=()=>{readS();toggleAuto();openStr($('s_res').innerHTML)};
  const go=fin=>{const S=readS();PF.ty=Math.max(.5,parseFloat($('s_ty').value)||2);savePF();$('s_res').innerHTML='<p class="sub">מחשב…</p>';setTimeout(()=>{$('s_res').innerHTML=trainTest(S,PF.ty,fin)},30)};
