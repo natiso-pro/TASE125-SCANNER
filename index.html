@@ -327,6 +327,13 @@ function mpDraw(D){
 /* ===== מנוע תחזית (שבועי, FCH ימי מסחר): מחזור למידה Walk-Forward + יומן תחזיות חי ===== */
 const FCN={base:'קו בסיס (שכיחות עלייה היסטורית)',prev:'המשך הכיוון של אתמול',sig:'האיתות הקיים',logit:'רגרסיה לוגיסטית (9 מדדים)',logit3:'רגרסיה פשוטה (3 מדדים)'};
 const FCM=Object.keys(FCN),FCW=500,FCR=5,FCV=120,FCMARG=.002,FCH=5,FCK='fc:w1';
+const FCWB=.01;
+const FCD={
+ base:{t:'קו בסיס',w:'מחזיר תמיד את אחוז השבועות שבהם המניה עלתה ב-500 הימים האחרונים. הוא לא מסתכל על שום מדד.',h:'סופר, בכל חלון אימון, כמה פעמים הסגירה כעבור 5 ימי מסחר הייתה גבוהה מהסגירה בתחילת התקופה, ומחלק במספר המקרים.',g:'הוא המדד להשוואה: אם מודל לא מנצח אותו, הוא לא מוסיף מידע. פשוט מאוד ויציב, ואין בו התאמת יתר.',b:'אינו מבחין בין שבוע טוב לרע. כל שבוע מקבל אותה תחזית, והיא משקפת בעיקר את הדריפט ההיסטורי של המניה.'},
+ prev:{t:'המשך הכיוון של אתמול',w:'בודק אם בעבר, אחרי יום עלייה, השבוע שאחריו נטה לעלות יותר, ואחרי יום ירידה נטה לרדת יותר.',h:'מחלק את ימי האימון לשתי קבוצות (אתמול עלייה / אתמול ירידה) ומחשב לכל קבוצה את שכיחות העלייה כעבור 5 ימים. התוצאה מעורבבת עם קו הבסיס (משקל 10 מקרים) כדי שקבוצה קטנה לא תטעה.',g:'תופס מומנטום או היפוך קצר טווח, אם קיים. מאוד פשוט, ולכן קשה להתאים אותו יתר על המידה.',b:'תלוי ביום אחד בלבד, ולכן רועש. בשוק יום יום הקשר בין אתמול לשבוע הבא בדרך כלל חלש מאוד.'},
+ sig:{t:'האיתות הקיים',w:'משתמש באיתות של האפליקציה (קנייה / המתנה / מכירה) ובודק מה קרה בעבר בשבוע אחרי כל אחד.',h:'לכל יום באימון מחשב את האיתות לפי ההגדרה הנוכחית (v1 או v2), ומחשב את שכיחות העלייה כעבור 5 ימים לכל סוג איתות, בעירבוב עם קו הבסיס.',g:'בודק אם האיתות באפליקציה באמת מנבא משהו, במקום להניח. אם כן, זה מראה אותו בצורה מדידה.',b:'האיתות נבנה לפי חוקים, לא כדי לנבא שבוע קדימה. ולכן הוא חלש לרוב. משתנה כשמחליפים בין v1 ל-v2.'},
+ logit:{t:'רגרסיה לוגיסטית (9 מדדים)',w:'מודל סטטיסטי שמשלב 9 מדדים במשקלים שנלמדים מהנתונים, ומוציא סיכוי בין 0 ל-1.',h:'המדדים: תשואת יום, 5 ימים ו-20 יום, מרחק מממוצע 20 ו-50, RSI, נפח מול ממוצע 20 יום, תנודתיות 10 ימים והיסטוגרמת MACD. כולם מנורמלים. האימון הוא ירידת גרדיאנט (120 צעדים) עם ענישה על משקלים גדולים (0.05) כדי למנוע התאמת יתר.',g:'מסוגל לתפוס שילובים של מדדים ולתת הסתברות רציפה, לא רק שתי קבוצות.',b:'עם 9 מדדים ו-500 ימים (כ-100 שבועות בלתי תלויים) הוא נוטה להתאמת יתר ללמוד רעש. לכן הוא נבחר רק אם הוא מנצח את קו הבסיס בפער ברור.'},
+ logit3:{t:'רגרסיה פשוטה (3 מדדים)',w:'אותו רעיון כמו הרגרסיה הלוגיסטית, אבל עם שלושה מדדים בלבד ועם ענישה חזקה יותר.',h:'המדדים: תשואה של 5 ימים, מרחק מממוצע 20 ו-RSI. ענישה של 0.3 על משקלים גדולים, ולכן המשקלים קטנים והתחזית נשארת קרובה ל-50% אלא אם יש אות חזק.',g:'פחות מועד להתאמת יתר, ועדיין יכול לתפוס מומנטום או חזרה לממוצע.',b:'מדדים מעטים אומרים שאם הקשר האמיתי הוא במשהו אחר, הוא לא ייתפס.'}};
 let FCS=null,FCC={},FL_=(()=>{try{return JSON.parse(localStorage.getItem(FCK)||'{}')}catch(e){return{}}})();
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function fcRows(k){const r=data[k]?data[k].rows:[],n=new Date(),t=isoD(n);
@@ -393,6 +400,10 @@ function fcCompute(rows){
  let sd=0,mm=0;for(let i=n-20;i<n;i++)mm+=(rows[i].c/rows[i-1].c-1)/20;for(let i=n-20;i<n;i++)sd+=(rows[i].c/rows[i-1].c-1-mm)**2/19;
  out.next={p:ps[cn],champ:cn,base:ps.base,ps,sigma:Math.sqrt(sd*FCH),last:isoD(rows[n-1].d),c0:rows[n-1].c};
  return out}
+function fc3way(nx,rows){const s=nx.sigma,mu=s*fcInv(Math.min(.95,Math.max(.05,nx.p))),th=FCWB;
+ const up=1-fcPhi((th-mu)/s),dn=fcPhi((-th-mu)/s),c=rows.map(r=>r.c);let hu=0,hd=0,hw=0,hn=0;
+ for(let i=Math.max(0,c.length-1-FCW);i+FCH<c.length;i++){const r=c[i+FCH]/c[i]-1;hn++;if(r>th)hu++;else if(r<-th)hd++;else hw++}
+ return{up,dn,w:1-up-dn,hu:hn?hu/hn:null,hd:hn?hd/hn:null,hw:hn?hw/hn:null,mu,s}}
 function fcPhi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
 function fcInv(p){let a=-6,b=6;for(let i=0;i<50;i++){const m=(a+b)/2;if(fcPhi(m)<p)a=m;else b=m}return(a+b)/2}
 /* סימולציית מונטה-קרלו (זרע קבוע): הסתברות ש-MACD מעל קו האיתות בעוד FCH ימי מסחר, בהינתן הסתברות העלייה של המנוע */
@@ -453,7 +464,7 @@ function openFC(){
  const verdict=t>=2?['up','יתרון מובהק סטטיסטית על קו הבסיס (t='+t.toFixed(1)+'). עדיין נבדקו 5 מודלים, ולכן יש להתייחס בזהירות.']:t>=1?['','רמז ליתרון קטן על קו הבסיס (t='+t.toFixed(1)+'), אבל לא מובהק.']:['dn','אין יתרון מוכח על קו הבסיס (t='+t.toFixed(1)+'). התחזית דומה לשכיחות ההיסטורית.'];
  const edge=t>=1,rec=!edge?['אין יתרון','המנוע לא מוסיף מידע מעבר לנטייה ההיסטורית ('+pc(nx.base)+' עלייה בשבוע). אין כאן סימן לקנייה או למכירה.','']:nx.p>.55?['נטייה לעלייה','יש רמז ליתרון והסיכוי לעלייה השבוע מעל 55%.','up']:nx.p<.45?['נטייה לירידה','יש רמז ליתרון והסיכוי לעלייה השבוע מתחת ל-45%.','dn']:['אין נטייה ברורה','יש רמז ליתרון, אבל הסיכוי קרוב ל-50% ולכן אין סימן ברור.',''];
  const L=(FL_[k]||[]).filter(e=>e.h==FCH),done=L.filter(e=>e.out!=null),lb=done.length?done.reduce((a,e)=>a+(e.p-e.out)**2,0)/done.length:null,lbb=done.length?done.reduce((a,e)=>a+(e.pb-e.out)**2,0)/done.length:null,lh=done.length?done.filter(e=>(e.p>.5)==(e.out==1)).length/done.length:null;
- const mrows=FCM.map(m=>`<tr><td>${FCN[m]}${m==nx.champ?' <b>(מוביל)</b>':''}</td><td class="num">${bf(res.models[m].brier)}</td><td class="num">${pc(res.models[m].hit)}</td><td class="num">${pc(nx.ps[m])}</td></tr>`).join('');
+ const mrows=FCM.map(m=>`<tr><td>${FCN[m]}${m==nx.champ?' <b>(מוביל)</b>':''}</td><td class="num">${bf(res.models[m].brier)}</td><td class="num">${pc(res.models[m].hit)}</td><td class="num">${pc(nx.ps[m])}</td><td class="num">${pc(1-nx.ps[m])}</td></tr>`).join('');
  const crow=res.calib.map(b=>`<tr><td class="num">${b.a<=0?'עד 45%':b.b>1?'מעל 60%':Math.round(b.a*100)+'–'+Math.round(b.b*100)+'%'}</td><td class="num">${b.c}</td><td class="num">${pc(b.p)}</td><td class="num">${pc(b.y)}</td></tr>`).join('');
  const swrow=res.switches.length?res.switches.map(s=>`<tr><td class="num">${s.d}</td><td>${FCN[s.from]}</td><td>${FCN[s.to]}</td></tr>`).join(''):'<tr><td colspan="3" class="sub">לא היו החלפות.</td></tr>';
  const lrow=L.slice(-10).reverse().map(e=>`<tr><td class="num">${e.basedOn}</td><td class="num">${pc(e.p)}</td><td>${FCN[e.m]||e.m}</td><td>${e.out==null?'ממתין':e.out?'עלייה':'ירידה'}</td></tr>`).join('');
@@ -461,11 +472,14 @@ function openFC(){
  <div class="bar">${sel_}<button id="fc_rc">חשב מחדש</button></div>
  ${fcScanHtml()}
  <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0"><b style="font-size:18px" class="${rec[2]}">${rec[0]}</b><div class="sub">${rec[1]}</div></div>
- <p>תחזית לסגירה בעוד ${FCH} ימי מסחר מ-<b>${nx.last}</b>: סיכוי לעלייה <b class="${nx.p>.5?'up':'dn'}" style="font-size:22px">${pc(nx.p)}</b> · קו בסיס: <b>${pc(nx.base)}</b></p>
+ <p>תחזית לסגירה בעוד ${FCH} ימי מסחר מ-<b>${nx.last}</b>: סיכוי לעלייה <b class="${nx.p>.5?'up':'dn'}" style="font-size:22px">${pc(nx.p)}</b> · סיכוי לירידה <b class="${nx.p<.5?'up':'dn'}" style="font-size:22px">${pc(1-nx.p)}</b> · קו בסיס (עלייה): <b>${pc(nx.base)}</b></p>
+ ${(()=>{const q=fc3way(nx,rows);return`<h3>עלייה, ירידה או המתנה</h3><p class="sub">"המתנה" = שינוי של פחות מ-${FCWB*100}% לכל כיוון בעוד ${FCH} ימי מסחר: תנועה קטנה מדי כדי להצדיק פעולה (העמלה לבדה היא כ-0.2%). שלושת המצבים מסתכמים ל-100%.</p><div class="tbl"><table><thead><tr><th></th><th>עלייה מעל ${FCWB*100}%</th><th>המתנה (בין ±${FCWB*100}%)</th><th>ירידה מתחת ${FCWB*100}%</th></tr></thead><tbody><tr><td>לפי המנוע</td><td class="num up">${pc(q.up)}</td><td class="num"><b>${pc(q.w)}</b></td><td class="num dn">${pc(q.dn)}</td></tr><tr><td>היסטוריה (${FCW} ימים אחרונים)</td><td class="num">${pc(q.hu)}</td><td class="num">${pc(q.hw)}</td><td class="num">${pc(q.hd)}</td></tr></tbody></table></div><p class="sub">השורה הראשונה מחושבת מהסיכוי לעלייה של המנוע ומהתנודתיות השבועית, בהנחה של התפלגות נורמלית. השורה השנייה היא ספירה בפועל. אם הן שונות מאוד, ההנחה פחות מדויקת. הסיכוי לעלייה והסיכוי לירידה שלמעלה הם מעל ומתחת ל-0%, ולכן הם לא תואמים בדיוק לעלייה וירידה של מעל 1%.</p>`})()}
  <p class="sub">${isB?'כרגע אין מודל שמנצח את קו הבסיס, ולכן התחזית היא שכיחות העלייה ההיסטורית. זו תוצאה תקינה.':'המודל המוביל כרגע: <b>'+FCN[nx.champ]+'</b>.'} תנודה שבועית טיפוסית: ±${(nx.sigma*100).toFixed(1)}% (זו לא תחזית כיוון).</p>
  <p class="${verdict[0]} b">${verdict[1]}</p>
  <h3>ביצועי המנוע מחוץ למדגם</h3><p class="sub">${res.ef} עד ${res.et} (${C.mA} ימים, ${C.m} שבועות בלתי תלויים לבדיקת מובהקות). כל תחזית נעשתה רק מנתוני העבר. מדד Brier נמוך יותר = טוב יותר. הציון של קו בסיס מראה מה שווה "ניחוש חכם".</p>
- <div class="tbl"><table><thead><tr><th>מודל</th><th>Brier</th><th>פגיעה</th><th>תחזית לשבוע</th></tr></thead><tbody>${mrows}</tbody></table></div>
+ <div class="tbl"><table><thead><tr><th>מודל</th><th>Brier</th><th>פגיעה</th><th>עלייה השבוע</th><th>ירידה השבוע</th></tr></thead><tbody>${mrows}</tbody></table></div>
+ <h3>הסבר על כל מודל</h3>${FCM.map(m=>{const d=FCD[m],r=res.models[m];return`<details style="margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px"><summary><b>${d.t}</b>${m==nx.champ?' (מוביל כרגע)':''} · עלייה ${pc(nx.ps[m])} · ירידה ${pc(1-nx.ps[m])}</summary><p><b>מה הוא עושה:</b> ${d.w}</p><p><b>איך:</b> ${d.h}</p><p><b>חוזקות:</b> ${d.g}</p><p><b>חולשות:</b> ${d.b}</p><p class="sub">מחוץ למדגם: Brier ${bf(r.brier)} (קו בסיס ${bf(res.models.base.brier)}) · פגיעה ${pc(r.hit)}</p></details>`}).join('')}
+ <p class="sub">Brier: ממוצע ריבועי ההפרש בין הסיכוי שהמודל נתן לבין מה שקרה (1 אם עלה, 0 אם ירד). נמוך יותר = טוב יותר, ו-0.25 הוא ציון של "ניחוש 50%".</p>
  <p>המנוע (אלוף בכל תאריך): Brier <b>${bf(C.brier)}</b> מול ${bf(res.models.base.brier)} בקו הבסיס · פגיעה <b>${pc(C.hit)}</b> · ${res.swCount} החלפות אלוף</p>
  <h3>כיול</h3><p class="sub">כשהמנוע אומר X%, האם באמת עלה בערך X% מהמקרים?</p>
  <div class="tbl"><table><thead><tr><th>תחזית</th><th>מקרים</th><th>ממוצע תחזית</th><th>עלייה בפועל</th></tr></thead><tbody>${crow}</tbody></table></div>
