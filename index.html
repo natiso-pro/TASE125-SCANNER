@@ -160,7 +160,7 @@ function buildCtl(){
  $('flt').innerHTML='';[['all','הכל'],['קנייה','קנייה'],['מכירה','מכירה'],['המתנה','המתנה']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=flt==k?'on':'';b.onclick=()=>{flt=k;buildCtl();renderList()};$('flt').append(b)});
  {const gb=document.createElement('button');gb.textContent='קבץ לפי איתות';gb.title='קנייה למעלה, אחר כך המתנה ומכירה; בתוך כל קבוצה לפי העמודה הממוינת';gb.className=grp?'on':'';gb.onclick=()=>{grp=!grp;try{localStorage.setItem('grp',grp?'1':'0')}catch(e){}if(grp&&sk=='sc'){sk='chg';sd=-1}buildCtl();renderList()};$('flt').append(gb)}
  $('res').innerHTML='';RES.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=res==k?'on':'';b.onclick=()=>{res=k;hov=-1;buildCtl();draw()};$('res').append(b)});
- $('ovl').innerHTML='';[['ma20','ממוצע 20'],['ma50','ממוצע 50'],['vol','נפח'],['mk','סימוני איתות'],['rsi','RSI'],['macd','MACD'],['mp','פרופיל שוק'],['cmp','השוואה למדד']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov[k]?'on':'';b.onclick=()=>{ov[k]=!ov[k];buildCtl();draw()};$('ovl').append(b)});
+ $('ovl').innerHTML='';[['ma20','ממוצע 20'],['ma50','ממוצע 50'],['vol','נפח'],['mk','סימוני איתות'],['rsi','RSI'],['macd','MACD'],['vwap','VWAP נע'],['mp','פרופיל שוק'],['cmp','השוואה למדד']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov[k]?'on':'';b.onclick=()=>{ov[k]=!ov[k];buildCtl();draw()};$('ovl').append(b)});
  [['line','קו'],['area','שטח'],['bars','עמודות'],['candle','נרות']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=ov.sty==k?'on':'';b.onclick=()=>{ov.sty=k;buildCtl();draw()};$('ovl').append(b)})}
 let grp=(()=>{try{return localStorage.getItem('grp')=='1'}catch(e){return false}})(),sk='sc',sd=-1;const GO={'קנייה':0,'המתנה':1,'מכירה':2};
 const chgN=(r,n)=>r.length>n?r[r.length-1].c/r[r.length-1-n].c-1:null,pc=v=>v==null?'–':(v*100).toFixed(1)+'%',pcls=v=>v==null?'':v>=0?'up':'dn';
@@ -215,6 +215,8 @@ function draw(){
  if(ov.sty=='bars'){const bw=Math.max(1,(W-pr)/Math.max(n,1)*.55);x.fillStyle=col('--acc')+'88';S.forEach((v,i)=>x.fillRect(px(i)-bw/2,py(v),bw,pt+ch-py(v)))}
  if(candle){const bw=Math.max(1,Math.min(14,(W-pr)/Math.max(n,1)*.7));view.forEach((q,i)=>{const cc=q.c>=q.o?col('--buy'):col('--sell'),xx=px(i);x.strokeStyle=cc;x.lineWidth=1;x.beginPath();x.moveTo(xx,py(q.h));x.lineTo(xx,py(q.l));x.stroke();x.fillStyle=cc;const y1=py(Math.max(q.o,q.c)),y2=py(Math.min(q.o,q.c));x.fillRect(xx-bw/2,y1,bw,Math.max(1,y2-y1))})}
  if(ov.ma20)line(m2s,col('--hold'),1.4);if(ov.ma50)line(m5s,col('--sell'),1.4);
+ const VW=ov.vwap&&!cmpOn?vwapRoll(all,20).slice(from,end):null;
+ if(VW){x.setLineDash([]);line(VW,'#a06cd5',1.8)}
  if(Mv){x.setLineDash([6,4]);line(Mv,col('--mut'),2);x.setLineDash([])}
  if(ov.sty!='bars'&&!candle)line(S,col('--acc'),2);
  const MXC=ov.macd&&!cmpOn&&all.length>=40?mcdCross(cl):null;
@@ -231,7 +233,7 @@ function draw(){
   item(col('--acc'),false,'MACD line');item(col('--hold'),false,'Signal line');item(col('--mut'),true,'Baseline (0)');
   x.strokeStyle=col('--mut');x.setLineDash([4,3]);x.beginPath();x.moveTo(0,z);x.lineTo(W-pr,z);x.stroke();x.setLineDash([]);x.fillStyle=col('--mut');x.textAlign='left';x.fillText('0',W-pr+4,z+4);if(MXC){x.fillStyle=MXC.above?col('--sell'):col('--buy');x.textAlign='right';x.fillText((MXC.above?'חציית מכירה אם הסגירה הבאה מתחת ':'חציית קנייה אם הסגירה הבאה מעל ')+MXC.x.toFixed(2),W-pr-2,top+9);x.textAlign='left'}const bw=Math.max(1,(W-pr)/Math.max(n,1)*.6);hs.forEach((v,i)=>{x.fillStyle=v>=0?col('--buy'):col('--sell');x.fillRect(px(i)-bw/2,Math.min(z,my(v)),bw,Math.abs(my(v)-z))});[[ml,col('--acc')],[sl,col('--hold')]].forEach(([arr,c0])=>{x.beginPath();arr.forEach((v,i)=>i?x.lineTo(px(i),my(v)):x.moveTo(px(i),my(v)));x.strokeStyle=c0;x.lineWidth=1.2;x.stroke();x.lineWidth=1})})}
  if(hov>=0&&hov<n){x.strokeStyle=col('--mut');x.beginPath();x.moveTo(px(hov),pt);x.lineTo(px(hov),pt+ch);x.stroke();x.fillStyle=col('--acc');x.beginPath();x.arc(px(hov),py(c[hov]),4,0,7);x.fill();{let k=0;[ov.rsi,ov.macd].forEach(on=>{if(!on)return;const top=H+k*100+16;k++;x.strokeStyle=col('--mut');x.lineWidth=1;x.beginPath();x.moveTo(px(hov),top);x.lineTo(px(hov),top+70);x.stroke()})}
- $('tip').textContent=view[hov].d.toLocaleDateString('he-IL')+(ov.macd?(()=>{const M=macd(cl),a1=M.m[from+hov],b1=M.s[from+hov];return a1==null?'':'  MACD '+a1.toFixed(3)+' · איתות '+b1.toFixed(3)})():'')+(candle?`  פתיחה ${view[hov].o.toFixed(2)} · גבוה ${view[hov].h.toFixed(2)} · נמוך ${view[hov].l.toFixed(2)} · סגירה ${view[hov].c.toFixed(2)}`:'  '+c[hov].toFixed(2))}
+ $('tip').textContent=view[hov].d.toLocaleDateString('he-IL')+(VW&&VW[hov]!=null?'  VWAP '+VW[hov].toFixed(2):'')+(ov.macd?(()=>{const M=macd(cl),a1=M.m[from+hov],b1=M.s[from+hov];return a1==null?'':'  MACD '+a1.toFixed(3)+' · איתות '+b1.toFixed(3)})():'')+(candle?`  פתיחה ${view[hov].o.toFixed(2)} · גבוה ${view[hov].h.toFixed(2)} · נמוך ${view[hov].l.toFixed(2)} · סגירה ${view[hov].c.toFixed(2)}`:'  '+c[hov].toFixed(2))}
  else $('tip').textContent=n+' נקודות · '+RES.find(q=>q[0]==res)[1]+(cmpOn?' · מנורמל ל-100 מול מדד השוק':'')+(ov.sty=='candle'&&!candle?' · אין נתוני נרות (או מצב השוואה): מוצג קו':'')+(ZM[res]?' · מוגדל (לחיצה כפולה לאיפוס)':'')+(MXC?' · MACD '+(MXC.above?'מעל':'מתחת')+' קו האיתות. חציה בסגירה '+(MXC.above?'מתחת ':'מעל ')+MXC.x.toFixed(2):'');
  mpUpdate();
 }
@@ -290,6 +292,8 @@ function mpUpdate(){
  if(key==mpKey)return;mpKey=key;
  $('mpb').innerHTML='';[['days','ימים נפרדים'],['c5','מצטבר 5 ימים'],['c20','מצטבר 20 ימים']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=mpMode==k?'on':'';b.onclick=()=>{mpMode=k;mpKey='';mpUpdate()};$('mpb').append(b)});
  $('mp').style.display='';mpDraw(D)}
+function vwapRoll(a,N){return a.map((_,i)=>{if(i<N-1)return null;let pv=0,sv=0;for(let j=i-N+1;j<=i;j++){const q=a[j],v=+q.v||0,tp=(q.h!=null&&q.l!=null)?(q.h+q.l+q.c)/3:q.c;pv+=tp*v;sv+=v}return sv>0?pv/sv:null})}
+function vwapSess(b){let pv=0,sv=0;return b.map(q=>{const v=q.v>0?q.v:0;pv+=(q.h+q.l+q.c)/3*v;sv+=v;return sv>0?pv/sv:null})}
 function mpDraw(D){
  const cv=$('mp'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;
  const x=cv.getContext('2d');x.scale(dpr,dpr);const W=r.width,H=r.height,pr=46,pt=8,pb=20,cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
@@ -311,18 +315,21 @@ function mpDraw(D){
    if(j){x.strokeStyle=col('--line');x.beginPath();x.moveTo(x0,pt);x.lineTo(x0,H-pb);x.stroke()}
    if(p)hist(p,x0+2,cwid*.62,cwid-4);
    x.beginPath();d.b.forEach((b,i)=>{const xx=x0+4+(cwid-8)*(d.b.length<2?.5:i/(d.b.length-1));i?x.lineTo(xx,py(b.c)):x.moveTo(xx,py(b.c))});x.strokeStyle=col('--ink');x.globalAlpha=.75;x.lineWidth=1.3;x.stroke();x.globalAlpha=1;x.lineWidth=1;
+   {const vs=vwapSess(d.b);x.beginPath();let st=false;vs.forEach((v,i)=>{if(v==null)return;const xx=x0+4+(cwid-8)*(d.b.length<2?.5:i/(d.b.length-1));st?x.lineTo(xx,py(v)):x.moveTo(xx,py(v));st=true});x.strokeStyle='#a06cd5';x.lineWidth=1.8;x.stroke();x.lineWidth=1}
    x.fillStyle=col('--mut');x.textAlign='center';x.fillText(mpD(d.k),x0+cwid/2,H-5)});
   x.textAlign='left';
   const L=days[days.length-1],PL=mpProf(L.b,step,lo0),Pv=days.length>1?mpProf(days[days.length-2].b,step,lo0):null;
-  if(PL)info=`${mpD(L.k)}: POC ${mpMid(PL,PL.poc).toFixed(2)} · אזור ערך ${mpP(PL,PL.val).toFixed(2)}–${mpP(PL,PL.vah+1).toFixed(2)}`;
+  const vl=vwapSess(L.b).filter(v=>v!=null).pop();
+  if(PL)info=`${mpD(L.k)}: POC ${mpMid(PL,PL.poc).toFixed(2)} · אזור ערך ${mpP(PL,PL.val).toFixed(2)}–${mpP(PL,PL.vah+1).toFixed(2)}${vl?' · VWAP '+vl.toFixed(2)+' (המחיר '+(last>vl?'מעליו':'מתחתיו')+')':''}`;
   if(Pv){const a=mpP(Pv,Pv.val),b=mpP(Pv,Pv.vah+1);info+=` · המחיר האחרון ${last.toFixed(2)} ${last>b?'מעל':last<a?'מתחת ל':'בתוך'}${last<a?'':' '}אזור הערך של ${mpD(days[days.length-2].k)} (${a.toFixed(2)}–${b.toFixed(2)})`}}
  else{
   const p=mpProf(all,step,lo0);
   if(p){hist(p,0,cw*.9,cw);
    [[p.vah+1,'VAH'],[p.val,'VAL'],[p.poc+.5,'POC']].forEach(([i,t])=>{const v=mpP(p,i);x.fillStyle=t=='POC'?col('--hold'):col('--acc');x.textAlign='left';x.fillText(t+' '+v.toFixed(2),4,py(v)-3)});
    info=`${days.length} ימים (${mpD(days[0].k)}–${mpD(days[days.length-1].k)}): POC ${mpMid(p,p.poc).toFixed(2)} · אזור ערך ${mpP(p,p.val).toFixed(2)}–${mpP(p,p.vah+1).toFixed(2)} · המחיר האחרון ${last.toFixed(2)} ${last>mpP(p,p.vah+1)?'מעל':last<mpP(p,p.val)?'מתחת ל':'בתוך'}${last<mpP(p,p.val)?'':' '}אזור הערך`}
+  {const vs=vwapSess(all).filter(v=>v!=null).pop();if(vs){x.strokeStyle='#a06cd5';x.lineWidth=1.8;x.beginPath();x.moveTo(0,py(vs));x.lineTo(cw,py(vs));x.stroke();x.lineWidth=1;x.fillStyle='#a06cd5';x.textAlign='left';x.fillText('VWAP '+vs.toFixed(2),4,py(vs)+12)}}
   x.setLineDash([5,4]);x.strokeStyle=col('--ink');x.beginPath();x.moveTo(0,py(last));x.lineTo(cw,py(last));x.stroke();x.setLineDash([]);x.fillStyle=col('--ink');x.textAlign='left';x.fillText(last.toFixed(2),cw+4,py(last)+4)}
- $('mpt').innerHTML=(info?'<b>'+info+'</b><br>':'')+'POC = המחיר שבו נסחר הכי הרבה נפח; אזור ערך = הטווח סביב ה-POC שבו נסחרו 70% מהנפח. הנפח של כל נר 30 דקות מחולק שווה בין הנמוך לגבוה שלו (קירוב). הקו הכהה הוא מחיר הסגירה בנרות ה-30 דקות.'}
+ $('mpt').innerHTML=(info?'<b>'+info+'</b><br>':'')+'POC = המחיר שבו נסחר הכי הרבה נפח; אזור ערך = הטווח סביב ה-POC שבו נסחרו 70% מהנפח. הנפח של כל נר 30 דקות מחולק שווה בין הנמוך לגבוה שלו (קירוב). הקו הכהה הוא מחיר הסגירה בנרות ה-30 דקות, והקו הסגול הוא VWAP (מחיר ממוצע משוקלל בנפח; בתצוגת ימים נפרדים הוא מתאפס כל יום, ובתצוגה מצטברת הוא מחושב על כל התקופה).'}
 
 /* ===== מנוע תחזית (שבועי, FCH ימי מסחר): מחזור למידה Walk-Forward + יומן תחזיות חי ===== */
 const FCN={base:'קו בסיס (שכיחות עלייה היסטורית)',prev:'המשך הכיוון של אתמול',sig:'האיתות הקיים',logit:'רגרסיה לוגיסטית (9 מדדים)',logit3:'רגרסיה פשוטה (3 מדדים)'};
@@ -360,7 +367,7 @@ function fcLogit(Xs,ys,lam){
  return x=>{let z=b;for(let j=0;j<m;j++)z+=w[j]*(x[j]-mu[j])/sd[j];return Math.min(.95,Math.max(.05,1/(1+Math.exp(-z))))}}
 function fcWil(h,n){if(!n)return[null,null];const z=1.96,p=h/n,d=1+z*z/n,c=p+z*z/(2*n),a=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,(c-a)/d),Math.min(1,(c+a)/d)]}
 const FCT=[0,.05,.1,.15,.2],FCTG=.8;
-const FCXI={x0:['ATR (תנודתיות יומית ממוצעת)','רוחב התנועה היומית הממוצעת ב-14 ימים כאחוז מהמחיר'],x1:['Bollinger (מיקום מול הרצועות)','כמה המחיר רחוק מממוצע 20 יום ביחידות של סטיית תקן'],x2:['מומנטום 60 יום','תשואה ב-60 ימי המסחר האחרונים'],x3:['מרחק משיא 52 שבועות','כמה המחיר מתחת לשיא של 252 ימי המסחר האחרונים'],x4:['מגמת נפח (5 מול 20)','יחס הנפח הממוצע ב-5 ימים לנפח הממוצע ב-20 יום'],x5:['מיקום בטווח 20 יום','היכן המחיר נמצא בין הנמוך לגבוה של 20 הימים האחרונים']};
+const FCXI={x0:['ATR (תנודתיות יומית ממוצעת)','רוחב התנועה היומית הממוצעת ב-14 ימים כאחוז מהמחיר'],x1:['Bollinger (מיקום מול הרצועות)','כמה המחיר רחוק מממוצע 20 יום ביחידות של סטיית תקן'],x2:['מומנטום 60 יום','תשואה ב-60 ימי המסחר האחרונים'],x3:['מרחק משיא 52 שבועות','כמה המחיר מתחת לשיא של 252 ימי המסחר האחרונים'],x4:['מגמת נפח (5 מול 20)','יחס הנפח הממוצע ב-5 ימים לנפח הממוצע ב-20 יום'],x5:['מיקום בטווח 20 יום','היכן המחיר נמצא בין הנמוך לגבוה של 20 הימים האחרונים'],x6:['מרחק מ-VWAP נע (20 יום)','כמה המחיר מעל או מתחת למחיר הממוצע המשוקלל בנפח ב-20 ימי המסחר האחרונים'],x7:['מרחק מ-POC (60 יום)','כמה המחיר מעל או מתחת למחיר שבו נסחר הכי הרבה נפח ב-60 ימי המסחר האחרונים (HVN)']};
 Object.keys(FCXI).forEach(id=>{FCN[id]='רגרסיה פשוטה + '+FCXI[id][0]});
 function fcExtra(rows){
  const n=rows.length,c=rows.map(r=>r.c),v=rows.map(r=>+r.v||0),G=new Array(n).fill(null),tr=new Array(n).fill(0);
@@ -370,7 +377,10 @@ function fcExtra(rows){
   let hi=-1e18,lo=1e18;for(let j=i-19;j<=i;j++){hi=Math.max(hi,c[j]);lo=Math.min(lo,c[j])}
   let h2=-1e18;for(let j=Math.max(0,i-251);j<=i;j++)h2=Math.max(h2,c[j]);
   let v5=0,v20=0;for(let j=i-4;j<=i;j++)v5+=v[j];for(let j=i-19;j<=i;j++)v20+=v[j];
-  G[i]=[a/c[i],Math.max(-3,Math.min(3,(c[i]-m)/(2*sd))),c[i]/c[i-60]-1,c[i]/h2-1,v5>0&&v20>0?Math.log((v5/5)/(v20/20)):0,(c[i]-lo)/((hi-lo)||1)-.5]}
+  let pv2=0,sv2=0;for(let j=i-19;j<=i;j++){const q=rows[j],vv=v[j],tp=(q.h!=null&&q.l!=null)?(q.h+q.l+q.c)/3:q.c;pv2+=tp*vv;sv2+=vv}
+  const vwd=sv2>0?c[i]/(pv2/sv2)-1:0;
+  let plo=1e18,phi=-1e18;for(let j=i-59;j<=i;j++){plo=Math.min(plo,c[j]);phi=Math.max(phi,c[j])}const nb=24,bw=((phi-plo)||1e-9)/nb,bv=new Array(nb).fill(0);for(let j=i-59;j<=i;j++)bv[Math.min(nb-1,Math.floor((c[j]-plo)/bw))]+=v[j];let pb=0;for(let q=1;q<nb;q++)if(bv[q]>bv[pb])pb=q;const poc=plo+(pb+.5)*bw;
+  G[i]=[a/c[i],Math.max(-3,Math.min(3,(c[i]-m)/(2*sd))),c[i]/c[i-60]-1,c[i]/h2-1,v5>0&&v20>0?Math.log((v5/5)/(v20/20)):0,(c[i]-lo)/((hi-lo)||1)-.5,vwd,c[i]/poc-1]}
  return G}
 function fcCompute(rows,opt){opt=opt||{};
  const n=rows.length;if(n<500)return null;
@@ -384,9 +394,9 @@ function fcCompute(rows,opt){opt=opt||{};
   sig:idx=>{const b=mean(idx.map(s=>Y[s])),a={},c={};idx.forEach(s=>{a[ACT[s]]=(a[ACT[s]]||0)+Y[s];c[ACT[s]]=(c[ACT[s]]||0)+1});return i=>{const g=ACT[i];return((a[g]||0)+SM*b)/((c[g]||0)+SM)}},
   logit:idx=>{const f=fcLogit(idx.map(s=>F[s]),idx.map(s=>Y[s]),l9);return i=>f(F[i])},
   logit3:idx=>{const J=[1,3,5],f=fcLogit(idx.map(s=>J.map(j=>F[s][j])),idx.map(s=>Y[s]),l3);return i=>f(J.map(j=>F[i][j]))}};
-  for(let j=0;j<6;j++)fo['x'+j]=idx=>{const f=fcLogit(idx.map(s=>[F[s][1],F[s][3],F[s][5],G[s][j]]),idx.map(s=>Y[s]),lx);return i=>f([F[i][1],F[i][3],F[i][5],G[i][j]])};
+  for(let j=0;j<8;j++)fo['x'+j]=idx=>{const f=fcLogit(idx.map(s=>[F[s][1],F[s][3],F[s][5],G[s][j]]),idx.map(s=>Y[s]),lx);return i=>f([F[i][1],F[i][3],F[i][5],G[i][j]])};
   return fo};
- const ML=FCM.concat((FCAP[opt.k]||[]).filter(id=>/^x[0-5]$/.test(id))),fit0=mkFit({});
+ const ML=FCM.concat((FCAP[opt.k]||[]).filter(id=>/^x[0-7]$/.test(id))),fit0=mkFit({});
  const tEnd=n-1-FCH,tStart=tEnd-Math.max(180,Math.min(320,n-1-60-250))+1;
  const walkP=(fo,models,W)=>{const P={};models.forEach(m=>P[m]=new Array(n).fill(null));
   for(let t0=tStart;t0<=tEnd;t0+=FCR){const idx=[];for(let s=Math.max(60,t0-W);s<=t0-FCH;s++)idx.push(s);
@@ -424,7 +434,7 @@ function fcCompute(rows,opt){opt=opt||{};
   const vars=(m)=>(VR[m]||vx).map(([l,par])=>{const W=par.W||FCW,Pv=walkP(mkFit(par),['base',m],W);return{l,bd:mb(Pv[m],Pv.base)}});
   const val={models:{},cands:{},KM:Math.max(1,ML.length-1)};
   ML.filter(m=>m!='base').forEach(m=>{val.models[m]=gate(P[m],vars(m),val.KM)});
-  const cl=[0,1,2,3,4,5].map(j=>'x'+j).filter(id=>ML.indexOf(id)<0);val.KC=cl.length;
+  const cl=[0,1,2,3,4,5,6,7].map(j=>'x'+j).filter(id=>ML.indexOf(id)<0);val.KC=cl.length;
   cl.forEach(id=>{const Pc=walkP(fit0,[id],FCW)[id];val.cands[id]=gate(Pc,vars(id),cl.length)});
   out.val=val}
  const idx=[];for(let s=Math.max(60,n-1-FCW);s<=n-1-FCH;s++)idx.push(s);
@@ -616,7 +626,7 @@ function openFC(){
  <p>כרגע MACD <b>${mw.now?'מעל':'מתחת'}</b> קו האיתות. בסגירה הבאה תהיה חציה אם המחיר ${mw.now?'ייסגר מתחת':'ייסגר מעל'} <b>${cx.x.toFixed(2)}</b> (${((cx.x/cx.last-1)*100).toFixed(1)}% מהסגירה האחרונה). זה חישוב מדויק, לא תחזית.</p>
  <p>בעוד ${FCH} ימי מסחר: סיכוי ש-MACD יהיה מעל קו האיתות <b>${f(mw.pAbove)}</b> · סיכוי למצב הפוך ממה שהוא היום (חציה) <b>${f(mw.pCross)}</b>.</p>
  <p class="sub">${mw.edge?'ההסתברות נבנתה מסימולציה של 2,000 מסלולי מחיר, עם נטייה כלפי מעלה או מטה לפי תחזית המנוע.':'אין יתרון מוכח למנוע, ולכן הסימולציה מניחה נטייה אפס: התוצאה משקפת רק את התנודתיות ואת המרחק מקו האיתות, לא כיוון.'} זו הערכה על הנחות פשוטות (התפלגות נורמלית), ולא נבדקה מול תוצאות בפועל.</p>`})()}
- ${(()=>{const v=res.val;if(!v)return`<h3>צינור בדיקות וחיפוש מדדים</h3><p class="sub">בדיקה מלאה לכל מודל (Out-of-sample, Walk-forward ב-6 חלונות, יציבות פרמטרים, מבחן ערבוב) וחיפוש אוטומטי של מדדים נוספים. לוקחת כמה שניות, ולכן רצה לפי בקשה.</p><div class="bar"><button id="fc_val">הרץ בדיקות מלאות</button></div>`;const ids=Object.keys(v.cands);return`<h3>חיפוש מדדים אוטומטי</h3><p class="sub">המנוע מנסה להוסיף לרגרסיה הפשוטה מדד אחד בכל פעם מתוך ${6} מדדים קבועים. מועמד מצטרף לתחרות רק אם הוא עובר את כל ארבע הבדיקות, והסף מתוקן להשוואות מרובות (${v.KC||0} מועמדים נבדקו כעת). המנוע עצמו לא מאשר את עצמו: הבדיקות מבוססות רק על תחזיות שנעשו לפני שהתוצאה ידועה.</p>${ids.length?`<div class="tbl"><table><thead><tr><th>מועמד</th><th>t</th><th>Walk-forward</th><th>יציבות</th><th>ערבוב (p)</th><th>סטטוס</th></tr></thead><tbody>${ids.map(id=>{const g=v.cands[id];return`<tr><td>${FCXI[id][0]}</td><td class="num">${g.oos.t.toFixed(2)}</td><td class="num">${g.wf.wins}/6</td><td class="num">${g.st.wins}/${g.st.n}</td><td class="num">${g.mc.p.toFixed(3)}</td><td>${g.ok?'<b class="up">אושר</b>':'<span class="dn">נדחה</span> ('+g.fails.join(', ')+')'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">כל המועמדים כבר נבדקו ואושרו.</p>'}${(FCAP[k]||[]).length?`<p class="sub">מועמדים שהצטרפו לתחרות במניה הזו: ${(FCAP[k]||[]).map(id=>FCN[id]).join(', ')}. <button id="fc_ap0">אפס מועמדים</button></p>`:''}`})()}
+ ${(()=>{const v=res.val;if(!v)return`<h3>צינור בדיקות וחיפוש מדדים</h3><p class="sub">בדיקה מלאה לכל מודל (Out-of-sample, Walk-forward ב-6 חלונות, יציבות פרמטרים, מבחן ערבוב) וחיפוש אוטומטי של מדדים נוספים. לוקחת כמה שניות, ולכן רצה לפי בקשה.</p><div class="bar"><button id="fc_val">הרץ בדיקות מלאות</button></div>`;const ids=Object.keys(v.cands);return`<h3>חיפוש מדדים אוטומטי</h3><p class="sub">המנוע מנסה להוסיף לרגרסיה הפשוטה מדד אחד בכל פעם מתוך ${8} מדדים קבועים. מועמד מצטרף לתחרות רק אם הוא עובר את כל ארבע הבדיקות, והסף מתוקן להשוואות מרובות (${v.KC||0} מועמדים נבדקו כעת). המנוע עצמו לא מאשר את עצמו: הבדיקות מבוססות רק על תחזיות שנעשו לפני שהתוצאה ידועה.</p>${ids.length?`<div class="tbl"><table><thead><tr><th>מועמד</th><th>t</th><th>Walk-forward</th><th>יציבות</th><th>ערבוב (p)</th><th>סטטוס</th></tr></thead><tbody>${ids.map(id=>{const g=v.cands[id];return`<tr><td>${FCXI[id][0]}</td><td class="num">${g.oos.t.toFixed(2)}</td><td class="num">${g.wf.wins}/6</td><td class="num">${g.st.wins}/${g.st.n}</td><td class="num">${g.mc.p.toFixed(3)}</td><td>${g.ok?'<b class="up">אושר</b>':'<span class="dn">נדחה</span> ('+g.fails.join(', ')+')'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">כל המועמדים כבר נבדקו ואושרו.</p>'}${(FCAP[k]||[]).length?`<p class="sub">מועמדים שהצטרפו לתחרות במניה הזו: ${(FCAP[k]||[]).map(id=>FCN[id]).join(', ')}. <button id="fc_ap0">אפס מועמדים</button></p>`:''}`})()}
  <h3>תחזית רק כשיש ביטחון</h3><p class="sub">אם המנוע היה מתחייב רק כשהסיכוי רחוק מ-50% בלפחות X נקודות: באיזה אחוז מהזמן היה מנבא, ומה אחוז הפגיעה? הטווח הסטטיסטי (95%) מחושב לפי שבועות בלתי תלויים, ולכן הוא רחב. יעד: ${FCTG*100}%.</p>
  <div class="tbl"><table><thead><tr><th>ביטחון לפחות</th><th>כיסוי</th><th>שבועות</th><th>פגיעה</th><th>טווח 95%</th><th>80%?</th></tr></thead><tbody>${res.sel.map(r=>{const ok=r.ne<8?'מעט נתונים':r.lo>=FCTG?'כן':r.hi<FCTG?'לא':'לא ידוע';const cur=Math.abs(nx.p-.5)>=r.th&&r.c>0;return`<tr><td class="num">${r.th?'±'+Math.round(r.th*100)+' נק׳':'כולן'}${cur?' <b>(התחזית הנוכחית)</b>':''}</td><td class="num">${pc(r.cov)}</td><td class="num">${r.ne}</td><td class="num">${pc(r.hit)}</td><td class="num">${r.lo==null?'–':pc(r.lo)+'–'+pc(r.hi)}</td><td>${ok}</td></tr>`}).join('')}</tbody></table></div>
  <p class="sub">הסף נבדק על אותו מדגם, ולכן גם שורה שנראית טובה צריכה אישור ביומן החי לפני שסומכים עליה.</p>
@@ -681,6 +691,7 @@ $('hlp').onclick=()=>openD(`<h2>הסברים</h2>
 <p>הנתון מוצג בכרטיס "מצב השוק" בלוח הבקרה, ובאיתות המשופר (v2) הוא מסנן: כשהשוק מתחת לממוצע 50, לא נכנסים לקניות חדשות. המדד הזה שונה מ-ת"א-125 הרשמי, כי הוא מחושב במשקל שווה ולא לפי שווי שוק, והוא מבוסס רק על המניות שבאפליקציה.</p>
 <h3>משקל במדד (%)</h3><p>כמה המניה משפיעה על מדד ת"א-125: חלקה בשווי השוק של המדד (מותאם לחלק הצף בידי הציבור), לפי קובץ הרכב המדד הרשמי של הבורסה. כל המשקלים מסתכמים ב-100%. מניה עם משקל 5% תזיז את המדד בערך פי 5 ממניה עם משקל 1%, באותו שינוי באחוזים.</p>
 <p>העמודה מופיעה בטבלה רק כשהנתונים אמיתיים. זו תמונת מצב נכון לתאריך הקובץ (19/11/2026), ולא נתון שמתעדכן. הבורסה מעדכנת את הרכב המדד ואת המשקלים מדי תקופה, ולכן כדאי להעלות קובץ חדש מדי פעם.</p>
+<h3>VWAP</h3><p>VWAP הוא מחיר ממוצע משוקלל בנפח: כל מחיר נספר לפי כמה נסחר בו. מעליו נחשב שוק חזק ומתחתיו חלש. בגרף הראשי קו "VWAP נע" מחושב על 20 התקופות האחרונות. בפרופיל שוק הקו הסגול הוא VWAP תוך-יומי (מתאפס כל יום). המנוע בודק גם מרחק מ-VWAP וגם מרחק מ-POC (המקבילה ל-HVN) כמועמדים בחיפוש המדדים, והם יצטרפו רק אם יעברו את כל הבדיקות. אין הוכחה שהשיטה "קנייה בדחייה מ-HVN ליד VWAP" עובדת, והיא לא נבדקה כאן ככלל מסחר.</p>
 <h3>מנוע תחזית</h3><p>מנוע שמנסה לחזות אם הסגירה בעוד 5 ימי מסחר (שבוע) תהיה גבוהה מהסגירה האחרונה, בהסתברות ולא בוודאות. כמה מודלים מתחרים, כל אחד מתאמן מחדש מדי כמה ימים רק על נתוני עבר, והמוביל נבחר לפי הדיוק בימים האחרונים. קו הבסיס הוא "ניחוש חכם" לפי שכיחות העלייה ההיסטורית: מודל שלא מנצח אותו אינו מוסיף ערך. יומן התחזיות החי נרשם לפני שהתוצאה ידועה, ולכן הוא הבדיקה האמיתית.</p>
 <h3>איתות משופר (v2)</h3><p>גרסה ניסיונית שמחליפה את שיטת הניקוד בכללים היררכיים, כדי להפחית סתירות ורעש:</p><ul>
 <li><b>קנייה</b> רק כשכל התנאים הפעילים מתקיימים: מגמת עלייה במניה (מחיר מעל ממוצע 50, שמעל ממוצע 200), MACD מעל קו האיתות 3 ימים ברציפות (פחות החלפות יום-יומיות), RSI לא חם מדי (מתחת ל-75; RSI משמש כמסנן ולא כנקודות היפוך), השוק כולו במגמה (מדד משקל-שווה של המניות מעל ממוצע 50 שלו) ותנודתיות לא בזינוק (פחות מפי 2.5 מהרגיל).</li>
