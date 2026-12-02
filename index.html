@@ -511,42 +511,51 @@ function fcScanHtml(){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%';
  <p class="sub">מוצגות 15 המניות עם ה-t הגבוה ביותר. נסרק ${FCSC.at?FCSC.at.toLocaleString('he-IL'):''}.</p><div class="bar"><button id="fc_scan">סרוק מחדש</button></div>`}
 function fcAuto(){if(!real)return;const k=FCS&&data[FCS]?FCS:(data['טבע']?'טבע':null);if(!k)return;try{fcGet(k)}catch(e){}}
 /* ===== סימולציית מנוע: כללי מסחר שנקבעו מראש, Backtest מול קווי ייחוס, ו-Monte Carlo ===== */
-const BTD={th:55,edge:true,fee:.1,amt:10000,cap:100000,sl:0,conf:false};
+const BTD={th:55,edge:true,fee:.1,amt:10000,cap:100000,sl:0,conf:false,entry:'engine',exit:'time'};
 let BTP=Object.assign({},BTD),BTK=null;
 const BTN=(()=>{try{return JSON.parse(localStorage.getItem('fc:btn')||'{}')}catch(e){return{}}})();
-function btMet(pn,cap,tr,wins){const n=pn.length;let eq=0,pk=0,dd=0;const r=pn.map(x=>x/cap),m=r.reduce((a,x)=>a+x,0)/(n||1),v=r.reduce((a,x)=>a+(x-m)**2,0)/Math.max(1,n-1);
+function btMet(pn,cap,tr,wins,ann){ann=ann||52;const n=pn.length;let eq=0,pk=0,dd=0;const r=pn.map(x=>x/cap),m=r.reduce((a,x)=>a+x,0)/(n||1),v=r.reduce((a,x)=>a+(x-m)**2,0)/Math.max(1,n-1);
  pn.forEach(x=>{eq+=x;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq)});
- return{total:eq,ret:eq/cap,dd:dd/cap,sharpe:v>0?m/Math.sqrt(v)*Math.sqrt(52):null,tr,win:tr?wins/tr:null}}
+ return{total:eq,ret:eq/cap,dd:dd/cap,sharpe:v>0?m/Math.sqrt(v)*Math.sqrt(ann):null,tr,win:tr?wins/tr:null}}
 function btEng(k,P){const rows=fcRows(k),g=fcGet(k).res;if(!g||g=='x'||!g.bt)return null;
- const B=g.bt,n=rows.length,c=rows.map(r=>r.c),fee=P.fee/100,W=[];
+ const B=g.bt,n=rows.length,c=rows.map(r=>r.c),fee=P.fee/100,W=[],en=P.entry||'engine',ex=P.exit||'time',daily=en!='engine'||ex!='time',last=n-1;
  const wk=t=>{let x=c[t+FCH]/c[t]-1;if(P.sl>0)for(let j=t+1;j<=t+FCH;j++){const r=c[j]/c[t]-1;if(r<=-P.sl/100){x=r;break}}return x-2*fee};
  for(let t=B.ef;t<=B.tEnd;t+=FCH){const i=t-B.ef,p=B.CP[i],e=B.EG[i],sig=p>P.th/100&&(!P.edge||e>=1);W.push({t,d:isoD(rows[t].d),p,e,sig,x:wk(t),g:c[t+FCH]/c[t]-1})}
  const nW=W.length;if(nW<8)return null;
- const sz=w=>P.conf?P.amt*Math.max(.5,Math.min(1.5,(w.p-.5)/.1)):P.amt;
- const pnE=W.map(w=>w.sig?sz(w)*w.x:0),trE=W.filter(w=>w.sig),winsE=trE.filter(w=>w.x>0).length;
- const E=btMet(pnE,P.cap,trE.length,winsE);E.expo=trE.length/nW;
+ const sz=w=>P.conf?P.amt*Math.max(.5,Math.min(1.5,(w.p-.5)/.1)):P.amt,cum=a=>{let s=P.cap;return[s].concat(a.map(x=>s+=x))};
  const pnA=W.map(w=>P.amt*w.x),A=btMet(pnA,P.cap,nW,W.filter(w=>w.x>0).length);A.expo=1;
- const c0=c[B.ef],last=B.tEnd+FCH,pnH=W.map((w,i)=>{const a=c[w.t]/c0,b=c[Math.min(last,w.t+FCH)]/c0;return P.amt*(b-a)});pnH[0]-=P.amt*fee;pnH[nW-1]-=P.amt*fee;
+ const c0=c[B.ef],pnH=W.map(w=>{const a=c[w.t]/c0,b=c[Math.min(last,w.t+FCH)]/c0;return P.amt*(b-a)});pnH[0]-=P.amt*fee;pnH[nW-1]-=P.amt*fee;
  const H=btMet(pnH,P.cap,1,pnH.reduce((a,x)=>a+x,0)>0?1:0);H.expo=1;
  let sd=Math.round(c[B.ef]*1000)+nW;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
- const K=trE.length,NR=2000,rt=[];
- for(let q=0;q<NR;q++){const idx=Array.from({length:nW},(_,i)=>i);for(let i=nW-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}let s=0;for(let i=0;i<K;i++)s+=P.amt*W[idx[i]].x;rt.push(s)}
- rt.sort((a,b)=>a-b);const Rn={mean:rt.reduce((a,x)=>a+x,0)/NR,p5:rt[Math.floor(NR*.05)],p95:rt[Math.floor(NR*.95)],pct:rt.filter(x=>x<=E.total).length/NR,expo:K/nW};
+ let E,tp,curveE,holds=null,days=null;
+ if(!daily){const trE=W.filter(w=>w.sig),pnE=W.map(w=>w.sig?sz(w)*w.x:0);E=btMet(pnE,P.cap,trE.length,trE.filter(w=>w.x>0).length);E.expo=trE.length/nW;tp=trE.map(w=>sz(w)*w.x);curveE=cum(pnE)}
+ else{const M=macd(c),up=t=>M.m[t]>M.s[t]&&M.m[t-1]<=M.s[t-1],dn=t=>M.m[t]<M.s[t]&&M.m[t-1]>=M.s[t-1],ab=t=>M.m[t]>M.s[t],eng=t=>{const i=t-B.ef;return i>=0&&i<B.CP.length&&B.CP[i]>P.th/100&&(!P.edge||B.EG[i]>=1)};
+  let pos=null;const tpL=[],hold=[],dpn=new Array(last-B.ef+1).fill(0);let hd=0;
+  for(let t=B.ef;t<=last;t++){const di=t-B.ef;
+   if(pos&&t>pos.t){dpn[di]+=pos.sz*(c[t]/c[t-1]-1);hd++;const r=c[t]/pos.c0-1;let why=null;
+    if(P.sl>0&&r<=-P.sl/100)why='stop';else if((ex=='macd'||ex=='either')&&dn(t))why='macd';else if((ex=='time'||ex=='either')&&t-pos.t>=FCH)why='time';else if(t==last)why='end';
+    if(why){dpn[di]-=pos.sz*fee;tpL.push(pos.sz*(r-2*fee));hold.push(t-pos.t);pos=null;continue}}
+   if(!pos&&t<last){const ok=en=='engine'?eng(t):en=='macd'?up(t):(eng(t)&&ab(t));
+    if(ok){const s_=P.conf&&en!='macd'?P.amt*Math.max(.5,Math.min(1.5,(B.CP[t-B.ef]-.5)/.1)):P.amt;pos={t,c0:c[t],sz:s_};dpn[di]-=s_*fee}}}
+  E=btMet(dpn,P.cap,tpL.length,tpL.filter(x=>x>0).length,252);E.expo=hd/dpn.length;tp=tpL;curveE=cum(dpn);holds=hold;days=dpn.length}
+ const K=tp.length,NR=2000,rt=[];
+ for(let q=0;q<NR;q++){let s=0;if(!daily){const idx=Array.from({length:nW},(_,i)=>i);for(let i=nW-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}for(let i=0;i<K;i++)s+=P.amt*W[idx[i]].x}
+  else holds.forEach(L=>{const st=B.ef+Math.floor(rnd()*(last-L-B.ef+1));s+=P.amt*(c[st+L]/c[st]-1-2*fee)});rt.push(s)}
+ rt.sort((a,b)=>a-b);const Rn={mean:rt.reduce((a,x)=>a+x,0)/NR,p5:rt[Math.floor(NR*.05)],p95:rt[Math.floor(NR*.95)],pct:rt.filter(x=>x<=E.total).length/NR,expo:E.expo};
  let MC=null;
- if(K>=5){const tp=trE.map(w=>sz(w)*w.x),N=5000,bs=[],ddl=[];
+ if(K>=5){const N=5000,bs=[],ddl=[];
   for(let q=0;q<N;q++){let s=0;for(let i=0;i<K;i++)s+=tp[Math.floor(rnd()*K)];bs.push(s)}bs.sort((a,b)=>a-b);
   const sh=tp.slice();for(let q=0;q<2000;q++){for(let i=K-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]]}let e=0,pk=0,dd=0;sh.forEach(x=>{e+=x;pk=Math.max(pk,e);dd=Math.max(dd,pk-e)});ddl.push(dd/P.cap)}ddl.sort((a,b)=>a-b);
   const srt=tp.slice().sort((a,b)=>b-a),top3=srt.slice(0,3).reduce((a,x)=>a+x,0),tot=tp.reduce((a,x)=>a+x,0);
   MC={lossP:bs.filter(x=>x<0).length/N,p5:bs[Math.floor(N*.05)],p50:bs[N>>1],p95:bs[Math.floor(N*.95)],ddMed:ddl[ddl.length>>1],dd95:ddl[Math.floor(ddl.length*.95)],noTop3:tot-top3,top3,tot,K}}
- const cum=a=>{let s=P.cap;return[s].concat(a.map(x=>s+=x))};
- return{rows:nW,from:W[0].d,to:isoD(rows[last].d),E,A,H,Rn,MC,curves:{E:cum(pnE),A:cum(pnA),H:cum(pnH)},W}}
+ return{rows:nW,days,daily,from:W[0].d,to:isoD(rows[last].d),E,A,H,Rn,MC,curves:{E:curveE,A:cum(pnA),H:cum(pnH)},W,avgHold:holds&&holds.length?holds.reduce((a,x)=>a+x,0)/holds.length:null}}
 function engHTML(k,P,R){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%',m=v=>(v>=0?'+':'')+Math.round(v).toLocaleString('he-IL')+' ₪',sh=v=>v==null?'–':v.toFixed(2);
  const row=(l,x,extra)=>`<tr><td>${l}</td><td class="num ${x.total>=0?'up':'dn'}">${m(x.total)}</td><td class="num">${pc(x.ret)}</td><td class="num">${x.tr?pc(x.win):'–'}</td><td class="num">${pc(x.dd)}</td><td class="num">${sh(x.sharpe)}</td><td class="num">${x.tr}</td><td class="num">${extra}</td></tr>`;
  const beats=R.E.total>R.A.total&&R.E.total>R.H.total&&R.E.total>R.Rn.mean,beatsN=[R.E.total>R.H.total,R.E.total>R.A.total,R.E.total>R.Rn.mean].filter(Boolean).length;
- const all=[].concat(R.curves.E,R.curves.A,R.curves.H),mn=Math.min(...all),mx=Math.max(...all),sp=(mx-mn)||1,X=i=>i*580/(R.rows)+10,Yv=v=>170-(v-mn)/sp*155;
- const pl=(a,st,d)=>`<polyline fill="none" style="stroke:${st}" stroke-width="2"${d?' stroke-dasharray="5 4"':''} points="${a.map((v,i)=>X(i).toFixed(1)+','+Yv(v).toFixed(1)).join(' ')}"/>`;
+ const all=[].concat(R.curves.E,R.curves.A,R.curves.H),mn=Math.min(...all),mx=Math.max(...all),sp=(mx-mn)||1,X=(i,L)=>i*580/Math.max(1,L-1)+10,Yv=v=>170-(v-mn)/sp*155;
+ const pl=(a,st,d)=>`<polyline fill="none" style="stroke:${st}" stroke-width="2"${d?' stroke-dasharray="5 4"':''} points="${a.map((v,i)=>X(i,a.length).toFixed(1)+','+Yv(v).toFixed(1)).join(' ')}"/>`;
  const mc=R.MC;
- return`<h3>הכללים שנבדקו</h3><p class="sub">כניסה בסגירה בתאריך התחזית כשהסיכוי לעלייה מעל <b>${P.th}%</b>${P.edge?' ובתנאי שיש רמז ליתרון (t מעל 1, מחושב רק מהנתונים עד אותו תאריך)':''}. יציאה אחרי <b>${FCH}</b> ימי מסחר${P.sl?' או בסטופ-לוס '+P.sl+'% (נבדק לפי מחירי סגירה)':''}. עמלה <b>${P.fee}%</b> בכל כיוון. סכום קבוע ${P.amt.toLocaleString('he-IL')} ₪${P.conf?' (מותאם לרמת הביטחון)':''}, בלי שורט: "נטייה לירידה" ו"המתנה" = לא מחזיקים. הון התחלתי ${P.cap.toLocaleString('he-IL')} ₪. התקופה: ${R.from} עד ${R.to} (${R.rows} שבועות, כולם מחוץ לאימון).</p>
+ return`<h3>הכללים שנבדקו</h3><p class="sub">כניסה: <b>${({engine:'בסגירה בתאריך התחזית כשהסיכוי לעלייה מעל '+P.th+'%'+(P.edge?' ובתנאי שיש רמז ליתרון (t מעל 1, מחושב רק מהנתונים עד אותו תאריך)':''),macd:'בסגירה של יום שבו MACD חוצה את קו האיתות כלפי מעלה (חציית קנייה)',both:'כשהסיכוי לעלייה מעל '+P.th+'%'+(P.edge?' (עם רמז ליתרון)':'')+' וגם MACD מעל קו האיתות'})[P.entry||'engine']}</b>. יציאה: <b>${({time:'אחרי '+FCH+' ימי מסחר',macd:'בסגירה של יום שבו MACD חוצה את קו האיתות כלפי מטה (חציית מכירה)',either:'בחציית מכירה של MACD או אחרי '+FCH+' ימי מסחר, המוקדם מביניהם'})[P.exit||'time']}</b>${P.sl?' או בסטופ-לוס '+P.sl+'% (נבדק לפי מחירי סגירה)':''}.${R.daily?' הסימולציה יומית: MACD (12,26,9) על נתונים יומיים, ממוצע החזקה '+(R.avgHold!=null?R.avgHold.toFixed(1)+' ימים':'–')+'. הקנייה האקראית משתמשת באותם אורכי החזקה, בלי סטופ. Sharpe שנתי לפי 252 ימים (בשורות האחרות 52 שבועות).':''} עמלה <b>${P.fee}%</b> בכל כיוון. סכום קבוע ${P.amt.toLocaleString('he-IL')} ₪${P.conf?' (מותאם לרמת הביטחון)':''}, בלי שורט: "נטייה לירידה" ו"המתנה" = לא מחזיקים. הון התחלתי ${P.cap.toLocaleString('he-IL')} ₪. התקופה: ${R.from} עד ${R.to} (${R.rows} שבועות, כולם מחוץ לאימון).</p>
  <h3>המנוע מול קווי ייחוס (אחרי עמלות)</h3>
  <div class="tbl"><table><thead><tr><th></th><th>רווח/הפסד</th><th>תשואה על ההון</th><th>עסקאות רווחיות</th><th>Drawdown מקס׳</th><th>Sharpe</th><th>עסקאות</th><th>חשיפה</th></tr></thead><tbody>
  ${row('<b>המנוע</b>',R.E,pc(R.E.expo))}${row('קנה והחזק',R.H,'100%')}${row('קנייה כל שבוע (בלי מנוע)',R.A,'100%')}
@@ -567,13 +576,13 @@ function openEng(){
  openD(`<h2>סימולציית מנוע התחזית</h2>${demoNote()}<p class="sub">מסחר מדומה לפי תחזית שבועית של המנוע. הכללים נקבעו מראש (ברירות המחדל) ומופעלים רק על חלון ה-Out-of-sample. איך האיתות הרגיל מתפקד כמסחר? ראה "מסחר אוטומטי". איך החיזוי מתפקד כמנבא? <button class="chip" id="lk_fc2">מנוע תחזית</button></p>
  <div class="bar"><select id="e_k" aria-label="מניה" style="font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px">${ks.map(x=>`<option${x==k?' selected':''}>${x}</option>`).join('')}</select></div>
  <div>${fld('e_th','סף סיכוי לעלייה (%)',P.th)}${fld('e_fee','עמלה % לכל כיוון',P.fee)}${fld('e_amt','סכום לעסקה (₪)',P.amt)}${fld('e_cap','הון התחלתי (₪)',P.cap)}${fld('e_sl','סטופ-לוס % (0 = כבוי)',P.sl)}
- <label class="fl"><input id="e_edge" type="checkbox"${P.edge?' checked':''}> דרוש רמז ליתרון (t מעל 1)</label> <label class="fl"><input id="e_conf" type="checkbox"${P.conf?' checked':''}> גודל לפי רמת הביטחון</label></div>
+ <label class="fl">כניסה <select id="e_en" style="font:inherit"><option value="engine"${P.entry=='engine'?' selected':''}>לפי תחזית המנוע</option><option value="macd"${P.entry=='macd'?' selected':''}>חציית קנייה של MACD</option><option value="both"${P.entry=='both'?' selected':''}>תחזית המנוע וגם MACD מעל קו האיתות</option></select></label> <label class="fl">יציאה <select id="e_ex" style="font:inherit"><option value="time"${P.exit=='time'?' selected':''}>אחרי 5 ימי מסחר</option><option value="macd"${P.exit=='macd'?' selected':''}>חציית מכירה של MACD</option><option value="either"${P.exit=='either'?' selected':''}>המוקדם מביניהם (MACD או 5 ימים)</option></select></label> <label class="fl"><input id="e_edge" type="checkbox"${P.edge?' checked':''}> דרוש רמז ליתרון (t מעל 1)</label> <label class="fl"><input id="e_conf" type="checkbox"${P.conf?' checked':''}> גודל לפי רמת הביטחון</label></div>
  <div class="bar"><button id="e_run" class="on">הרץ סימולציה</button><button id="e_def">ברירות מחדל</button></div>
  <p class="sub">שילובי כללים שנוסו במניה הזו: <b>${tried}</b>. ככל שמנסים יותר שילובים עד שמוצאים אחד שעובד, גדל הסיכוי שזה מקרי.</p><div id="e_res"></div>`);
  $('lk_fc2').onclick=()=>{T2='fc';show(2)};
  $('e_k').onchange=()=>{BTK=$('e_k').value;openEng()};
  $('e_def').onclick=()=>{BTP=Object.assign({},BTD);openEng()};
- $('e_run').onclick=()=>{const v=id=>parseFloat($(id).value),q={th:v('e_th'),edge:$('e_edge').checked,fee:v('e_fee'),amt:v('e_amt'),cap:v('e_cap'),sl:v('e_sl')||0,conf:$('e_conf').checked};
+ $('e_run').onclick=()=>{const v=id=>parseFloat($(id).value),q={th:v('e_th'),edge:$('e_edge').checked,fee:v('e_fee'),amt:v('e_amt'),cap:v('e_cap'),sl:v('e_sl')||0,conf:$('e_conf').checked,entry:$('e_en').value,exit:$('e_ex').value};
   if(!(q.th>=50&&q.th<=95)||!(q.fee>=0)||!(q.amt>0)||!(q.cap>0)){$('e_res').innerHTML='<p class="dn">ערכים לא תקינים (הסף בין 50 ל-95).</p>';return}
   BTP=q;const sg=JSON.stringify(q);const L=BTN[k]=BTN[k]||[];if(L.indexOf(sg)<0){L.push(sg);try{localStorage.setItem('fc:btn',JSON.stringify(BTN))}catch(e){}}
   $('e_res').innerHTML='<p class="sub">מחשב…</p>';
