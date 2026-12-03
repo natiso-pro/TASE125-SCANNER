@@ -16,8 +16,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .on{background:var(--acc);border-color:var(--acc);color:#fff}
 [data-theme="dark"] .on{color:#0f1519}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .on{color:#0f1519}}
-.grid{display:grid;gap:12px}
-@media(min-width:860px){.grid{grid-template-columns:minmax(330px,1fr) 1.5fr;align-items:start}}
+.grid{display:flex;flex-direction:column;gap:12px}
+@media(min-width:860px){.grid{flex-direction:row;align-items:flex-start;gap:0}#lpn{flex:0 0 38%;min-width:64px}#cpn{flex:1;min-width:0}}
+#sp{display:none}
+@media(min-width:860px){#sp{flex:0 0 22px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:col-resize;touch-action:none;position:relative}
+#sp::before{content:"";position:absolute;top:6px;bottom:6px;left:50%;width:2px;margin-left:-1px;background:var(--line);border-radius:2px}
+#sp:hover::before,#sp:focus-visible::before{background:var(--acc)}#sp:focus-visible{outline:none}
+#sp button{position:relative;z-index:1;width:20px;height:28px;padding:0;border-radius:6px;font-size:13px;line-height:1}}
+.mini #flt,.mini #lfb{display:none}#fr{position:relative;display:flex;flex-direction:row;gap:10px;align-items:flex-start}
+#cvw{flex:1;min-width:0}
+#side{flex:0 0 158px;display:flex;flex-direction:column;gap:10px;position:relative;min-height:420px}
+.ic{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);font-size:12.5px;line-height:1.55}
+.ic dl{margin:0;display:grid;grid-template-columns:1fr auto;column-gap:8px}.ic dt{color:var(--mut)}.ic dd{margin:0;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+#fc{border-width:2px;position:absolute;right:0;left:0}
+#ar{position:absolute;inset:0;pointer-events:none;overflow:visible;width:100%;height:100%}
+.stack #fr{flex-direction:column}.stack #side{order:2;flex:none;width:100%;min-height:0}.stack #fc{position:static}.stack #ar{display:none}
+.dcard{height:62px;display:flex;flex-direction:column;padding:4px 8px;overflow:hidden}.dh{display:flex;align-items:baseline;gap:8px;white-space:nowrap}.dh b{font-size:17px;display:inline}.dl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 table{width:100%;border-collapse:collapse}
 th{font-weight:500;color:var(--mut);font-size:12px;text-align:right;padding:4px 6px}
@@ -28,7 +42,7 @@ tr.r{cursor:pointer}tr.sel td{background:color-mix(in srgb,var(--acc) 12%,transp
 .up{color:var(--buy)}.dn{color:var(--sell)}
 details{border:1px solid var(--line);border-radius:8px;margin:4px 0;background:var(--card)}summary{cursor:pointer;padding:8px 10px;font-weight:700}details>div{padding:0 10px 8px}#cvw{position:relative}.panel.fs{position:fixed;inset:0;z-index:1000;border-radius:0;overflow:auto;padding:12px}canvas{width:100%;height:320px;display:block;direction:ltr;touch-action:pan-y}
 #mp{height:300px}
-#tip{position:absolute;top:4px;left:8px;font-size:12px;color:var(--mut);direction:ltr}
+#tip{font-size:12px;color:var(--mut);margin:0 0 4px}
 ul{margin:6px 0 0;padding:0 18px}li{margin:2px 0}
 .tbl{overflow-x:auto}.note{font-size:12px;color:var(--mut);margin-top:8px}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(680px,calc(100% - 24px));max-height:85vh;padding:14px 16px}
@@ -43,7 +57,7 @@ th[data-s]{cursor:pointer;user-select:none}
 tr.rb{background:color-mix(in srgb,var(--buy) 9%,transparent)}tr.rs2{background:color-mix(in srgb,var(--sell) 9%,transparent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;cursor:pointer}.card.sel{border-color:var(--acc);border-width:2px}
 .pill{padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid currentColor}
-.dcard{flex:1;min-width:130px;height:104px;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:13px}.dcard b{font-size:20px;display:block}
+.dcard{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:13px}
 .gh td{background:var(--bg);font-weight:700;font-size:12px;border-top:2px solid var(--line)}
 [hidden]{display:none!important}
 body{padding:0}
@@ -65,17 +79,18 @@ body{padding:0}
  <button id="au"></button><button id="pea" style="display:none;color:var(--sell);border-color:var(--sell)"></button>
 </div>
 <div class="bar" id="dash" style="margin-bottom:8px"></div>
-<div class="grid">
+<div class="grid" id="split">
  <div class="panel" id="lpn">
   <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input id="q" type="search" placeholder="חיפוש מניה…" autocomplete="off" style="margin:0;flex:1;min-width:0"><button id="lfb" type="button" style="padding:4px 8px;line-height:0"></button></div>
   <div class="bar" id="flt"></div>
   <div class="tbl" id="lst"><table><thead id="lh"></thead><tbody id="rows"></tbody></table><div id="cards"></div></div>
  </div>
+ <div id="sp" role="separator" aria-orientation="vertical" aria-label="גודל רשימת המניות" tabindex="0"><button id="sb1" type="button" title="צמצם את הרשימה" aria-label="צמצם את הרשימה">›</button><button id="sb0" type="button" title="גודל ברירת מחדל" aria-label="גודל ברירת מחדל">▯</button><button id="sb2" type="button" title="הרחב את הרשימה" aria-label="הרחב את הרשימה">‹</button></div>
  <div class="panel" id="cpn">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="b" id="ttl" style="font-size:16px"></div><button id="fsb" type="button" style="padding:4px 8px;line-height:0"></button></div>
   <div class="bar" id="res"></div>
   <div class="bar" id="ovl"></div>
-  <div id="cvw"><canvas id="cv"></canvas><div id="tip"></div></div>
+  <div id="fr"><div id="side"><div class="ic" id="info"></div><div class="ic" id="fc" hidden></div></div><div id="cvw"><div id="tip"></div><canvas id="cv"></canvas></div><svg id="ar" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--ink)"/></marker></defs><line id="al" style="stroke:var(--ink)" stroke-width="1.6" marker-end="url(#ah)"/></svg></div>
   <div id="mpw" style="display:none"><div class="b" style="margin-top:10px">פרופיל שוק (Market Profile)</div><div class="bar" id="mpb"></div><canvas id="mp"></canvas><div id="mpt" class="sub"></div></div>
   <div id="why"></div>
  </div>
@@ -187,13 +202,13 @@ function dash(){
  const ks=Object.keys(data);if(!ks.length)return;
  const cnt={'קנייה':0,'מכירה':0,'המתנה':0};ks.forEach(k=>cnt[A(k).act]++);
  const lastT=Math.max(...ks.map(k=>+data[k].rows[data[k].rows.length-1].d)),on=MK0().on(lastT);
- const top=(act,dir)=>ks.filter(k=>A(k).act==act).sort((a,b)=>(A(b).sc-A(a).sc)*dir).map(k=>`<div class="sub dk" data-k="${k}" style="margin:0;cursor:pointer">${k}</div>`).join(''),sc0={};document.querySelectorAll('.dcard').forEach(d=>sc0[d.dataset.f]=d.scrollTop);
- $('dash').innerHTML=`<div class="dcard" data-f="קנייה"><span class="sub">איתות קנייה</span><b class="up">${cnt['קנייה']}</b>${top('קנייה',1)}</div>
- <div class="dcard" data-f="מכירה"><span class="sub">איתות מכירה</span><b class="dn">${cnt['מכירה']}</b>${top('מכירה',-1)}</div>
- <div class="dcard" data-f="all"><span class="sub">מצב השוק (מדד משקל-שווה)</span><b style="font-size:15px">${on==null?'אין מספיק נתונים':on?'מעל ממוצע 50: תומך':'מתחת לממוצע 50'}</b></div>`;
- document.querySelectorAll('.dcard').forEach(d=>{d.scrollTop=sc0[d.dataset.f]||0;d.onclick=()=>{flt=d.dataset.f;buildCtl();renderList()}});
+ const top=(act,dir)=>ks.filter(k=>A(k).act==act).sort((a,b)=>(A(b).sc-A(a).sc)*dir).map(k=>`<div class="sub dk" data-k="${k}" style="margin:0;cursor:pointer">${k}</div>`).join(''),sc0={};document.querySelectorAll('.dcard .dl').forEach(d=>sc0[d.parentNode.dataset.f]=d.scrollTop);
+ $('dash').innerHTML=`<div class="dcard" data-f="קנייה"><div class="dh"><span class="sub" style="margin:0">איתות קנייה</span><b class="up">${cnt['קנייה']}</b></div><div class="dl">${top('קנייה',1)}</div></div>
+ <div class="dcard" data-f="מכירה"><div class="dh"><span class="sub" style="margin:0">איתות מכירה</span><b class="dn">${cnt['מכירה']}</b></div><div class="dl">${top('מכירה',-1)}</div></div>
+ <div class="dcard" data-f="all"><div class="dh"><span class="sub" style="margin:0">מצב השוק</span></div><div class="dl"><span class="b" style="font-size:13px">${on==null?'אין מספיק נתונים':on?'מדד משקל-שווה מעל ממוצע 50: תומך':'מדד משקל-שווה מתחת לממוצע 50'}</span></div></div>`;
+ document.querySelectorAll('.dcard').forEach(d=>{d.querySelector('.dl').scrollTop=sc0[d.dataset.f]||0;d.onclick=()=>{flt=d.dataset.f;buildCtl();renderList()}});
  document.querySelectorAll('.dk').forEach(d=>d.onclick=e=>{e.stopPropagation();sel=d.dataset.k;hov=-1;renderList();draw()})}
-let FS=false;
+let FS=false,FCL=null;
 const FSI=['<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11"/></svg>','<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5.5" width="8" height="8"/><path d="M5.5 5.5v-3h8v8h-3"/></svg>'];
 let LFS=false;
 function setLFS(v){LFS=v;$('lpn').classList.toggle('fs',v);document.body.style.overflow=v?'hidden':'';$('lfb').innerHTML=FSI[v?1:0];$('lfb').title=$('lfb').ariaLabel=v?'הקטנה (Esc)':'הגדלה למסך מלא';if(v)$('lpn').scrollTop=0}
@@ -227,8 +242,8 @@ function draw(){
  if(VW){x.setLineDash([]);line(VW,'#a06cd5',1.8)}
  if(Mv){x.setLineDash([6,4]);line(Mv,col('--mut'),2);x.setLineDash([])}
  if(ov.sty!='bars'&&!candle)line(S,col('--acc'),2);
- const MXC=ov.macd&&!cmpOn&&all.length>=40?mcdCross(cl):null;
- if(MXC&&MXC.x>lo&&MXC.x<hi&&MXC.x>0){const yy=py(MXC.x);x.save();x.setLineDash([5,4]);x.strokeStyle=MXC.above?col('--sell'):col('--buy');x.lineWidth=1.2;x.beginPath();x.moveTo(0,yy);x.lineTo(W-pr,yy);x.stroke();x.restore();x.fillStyle=MXC.above?col('--sell'):col('--buy');x.textAlign='left';x.fillText((MXC.above?'חציית מכירה מתחת ':'חציית קנייה מעל ')+MXC.x.toFixed(2),4,yy-3)}
+ const MXC=ov.macd&&!cmpOn&&all.length>=40?mcdCross(cl):null;FCL=null;
+ if(MXC&&MXC.x>lo&&MXC.x<hi&&MXC.x>0){const yy=py(MXC.x);x.save();x.setLineDash([5,4]);x.strokeStyle=MXC.above?col('--sell'):col('--buy');x.lineWidth=1.2;x.beginPath();x.moveTo(0,yy);x.lineTo(W-pr,yy);x.stroke();x.restore();FCL={yy,xr:W-pr,m:MXC}}
  if(ov.mk&&n>1){const I2=inds(all),ac=all.map((q,i)=>sigAt(I2,i,mkt0.on(+q.d)).act);
   const tri=(xx,yy,up,color)=>{x.fillStyle=color;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx-5,yy+(up?9:-9));x.lineTo(xx+5,yy+(up?9:-9));x.closePath();x.fill()};
   for(let i=Math.max(1,from);i<end;i++){const j=i-from;if(ac[i]=='קנייה'&&ac[i-1]!='קנייה')tri(px(j),py(S[j])+6,true,col('--buy'));else if(ac[i]=='מכירה'&&ac[i-1]!='מכירה')tri(px(j),py(S[j])-6,false,col('--sell'))}}
@@ -239,12 +254,28 @@ function draw(){
  if(ov.macd){const M=macd(cl),ml=M.m.slice(from,end),sl=M.s.slice(from,end),hs=ml.map((v,i)=>v-sl[i]),mx=Math.max(1e-9,...hs.map(Math.abs),...ml.map(Math.abs),...sl.map(Math.abs));sub('MACD (12,26,9)',(top,hh)=>{const my=v=>top+hh/2*(1-v/mx),z=my(0);
   const ly=top-6;let lx=tw('MACD (12,26,9)')+22;const item=(c0,dash,label)=>{x.strokeStyle=c0;x.lineWidth=2;x.setLineDash(dash?[4,3]:[]);x.beginPath();x.moveTo(lx,ly-3);x.lineTo(lx+16,ly-3);x.stroke();x.setLineDash([]);x.lineWidth=1;x.fillStyle=col('--mut');x.textAlign='left';x.fillText(label,lx+20,ly);lx+=20+tw(label)+14};
   item(col('--acc'),false,'MACD line');item(col('--hold'),false,'Signal line');item(col('--mut'),true,'Baseline (0)');
-  x.strokeStyle=col('--mut');x.setLineDash([4,3]);x.beginPath();x.moveTo(0,z);x.lineTo(W-pr,z);x.stroke();x.setLineDash([]);x.fillStyle=col('--mut');x.textAlign='left';x.fillText('0',W-pr+4,z+4);if(MXC){x.fillStyle=MXC.above?col('--sell'):col('--buy');x.textAlign='right';x.fillText((MXC.above?'חציית מכירה אם הסגירה הבאה מתחת ':'חציית קנייה אם הסגירה הבאה מעל ')+MXC.x.toFixed(2),W-pr-2,top+9);x.textAlign='left'}const bw=Math.max(1,(W-pr)/Math.max(n,1)*.6);hs.forEach((v,i)=>{x.fillStyle=v>=0?col('--buy'):col('--sell');x.fillRect(px(i)-bw/2,Math.min(z,my(v)),bw,Math.abs(my(v)-z))});[[ml,col('--acc')],[sl,col('--hold')]].forEach(([arr,c0])=>{x.beginPath();arr.forEach((v,i)=>i?x.lineTo(px(i),my(v)):x.moveTo(px(i),my(v)));x.strokeStyle=c0;x.lineWidth=1.2;x.stroke();x.lineWidth=1})})}
+  x.strokeStyle=col('--mut');x.setLineDash([4,3]);x.beginPath();x.moveTo(0,z);x.lineTo(W-pr,z);x.stroke();x.setLineDash([]);x.fillStyle=col('--mut');x.textAlign='left';x.fillText('0',W-pr+4,z+4);const bw=Math.max(1,(W-pr)/Math.max(n,1)*.6);hs.forEach((v,i)=>{x.fillStyle=v>=0?col('--buy'):col('--sell');x.fillRect(px(i)-bw/2,Math.min(z,my(v)),bw,Math.abs(my(v)-z))});[[ml,col('--acc')],[sl,col('--hold')]].forEach(([arr,c0])=>{x.beginPath();arr.forEach((v,i)=>i?x.lineTo(px(i),my(v)):x.moveTo(px(i),my(v)));x.strokeStyle=c0;x.lineWidth=1.2;x.stroke();x.lineWidth=1})})}
  if(hov>=0&&hov<n){x.strokeStyle=col('--mut');x.beginPath();x.moveTo(px(hov),pt);x.lineTo(px(hov),pt+ch);x.stroke();x.fillStyle=col('--acc');x.beginPath();x.arc(px(hov),py(c[hov]),4,0,7);x.fill();{let k=0;[ov.rsi,ov.macd].forEach(on=>{if(!on)return;const top=H+k*100+16;k++;x.strokeStyle=col('--mut');x.lineWidth=1;x.beginPath();x.moveTo(px(hov),top);x.lineTo(px(hov),top+70);x.stroke()})}
- $('tip').textContent=view[hov].d.toLocaleDateString('he-IL')+(VW&&VW[hov]!=null?'  VWAP '+VW[hov].toFixed(2):'')+(ov.macd?(()=>{const M=macd(cl),a1=M.m[from+hov],b1=M.s[from+hov];return a1==null?'':'  MACD '+a1.toFixed(3)+' · איתות '+b1.toFixed(3)})():'')+(candle?`  פתיחה ${view[hov].o.toFixed(2)} · גבוה ${view[hov].h.toFixed(2)} · נמוך ${view[hov].l.toFixed(2)} · סגירה ${view[hov].c.toFixed(2)}`:'  '+c[hov].toFixed(2))}
- else $('tip').textContent=n+' נקודות · '+RES.find(q=>q[0]==res)[1]+(cmpOn?' · מנורמל ל-100 מול מדד השוק':'')+(ov.sty=='candle'&&!candle?' · אין נתוני נרות (או מצב השוואה): מוצג קו':'')+(ZM[res]?' · מוגדל (לחיצה כפולה לאיפוס)':'')+(MXC?' · MACD '+(MXC.above?'מעל':'מתחת')+' קו האיתות. חציה בסגירה '+(MXC.above?'מתחת ':'מעל ')+MXC.x.toFixed(2):'');
- mpUpdate();
+ }
+ $('tip').textContent=n+' נקודות · '+RES.find(q=>q[0]==res)[1]+(cmpOn?' · מנורמל ל-100 מול מדד השוק':'')+(ov.sty=='candle'&&!candle?' · אין נתוני נרות (או מצב השוואה): מוצג קו':'')+(ZM[res]?' · מוגדל (לחיצה כפולה לאיפוס)':'');
+ {const i=hov>=0&&hov<n?hov:n-1,q=view[i],f2=v=>v==null?'–':v.toFixed(2),Mx=ov.macd?macd(cl):null,rv=rsi(cl,14)[from+i],row=(l,v,cc)=>`<dt${cc?` style="color:${cc}"`:''}>${l}</dt><dd>${v}</dd>`;
+  $('info').innerHTML=`<b>${q.d.toLocaleDateString('he-IL')}</b><dl>`+(cmpOn?row('מנורמל',f2(S[i]))+(Mv?row('מדד',f2(Mv[i])):''):(candle?row('פתיחה',f2(q.o))+row('גבוה',f2(q.h))+row('נמוך',f2(q.l)):'')+row('סגירה',f2(q.c))+(ov.ma20?row('ממוצע 20',f2(m2[i]),col('--hold')):'')+(ov.ma50?row('ממוצע 50',f2(m5[i]),col('--sell')):'')+(VW?row('VWAP',f2(VW[i]),'#a06cd5'):'')+row('נפח',(+q.v||0).toLocaleString('he-IL'))+row('RSI',rv==null?'–':rv.toFixed(0))+(Mx&&Mx.m[from+i]!=null?row('MACD',Mx.m[from+i].toFixed(3))+row('איתות',Mx.s[from+i].toFixed(3)):''))+'</dl>';
+  const fc=$('fc');if(FCL){const a1=FCL.m.above;fc.hidden=false;fc.innerHTML=`<b class="${a1?'dn':'up'}">${a1?'תחזית חציית מכירה':'תחזית חציית קנייה'}</b><div>אם הסגירה הבאה ${a1?'מתחת ל-':'מעל ל-'}<b style="direction:ltr;display:inline-block">${FCL.m.x.toFixed(2)}</b>, ה-MACD חוצה ${a1?'מטה: <b class="dn">איתות מכירה</b>':'מעלה: <b class="up">איתות קנייה</b>'}.</div><div class="sub" style="margin:2px 0 0;font-size:11.5px">הקו המקווקו בגרף</div>`}else fc.hidden=true}
+ fcLayout();mpUpdate();
 }
+function fcLayout(){const cp=$('cpn'),fc=$('fc'),ar=$('ar'),info=$('info'),w=cp.clientWidth;cp.classList.toggle('stack',w<620);$('lpn').classList.toggle('mini',$('lpn').clientWidth<170);
+ if(!FCL||fc.hidden||cp.classList.contains('stack')){ar.style.display='none';fc.style.top='';return}
+ ar.style.display='';const sd=$('side').getBoundingClientRect(),cvr=$('cv').getBoundingClientRect(),fr0=$('fr').getBoundingClientRect(),yT=cvr.top-sd.top+FCL.yy;
+ fc.style.top=Math.max(info.offsetHeight+10,yT-fc.offsetHeight/2)+'px';const br=fc.getBoundingClientRect(),al=$('al');
+ al.setAttribute('x1',br.left-fr0.left);al.setAttribute('y1',br.top-fr0.top+Math.min(br.height/2,Math.max(10,cvr.top-br.top+FCL.yy)));al.setAttribute('x2',cvr.left-fr0.left+FCL.xr+2);al.setAttribute('y2',cvr.top-fr0.top+FCL.yy)}
+/* מפריד בין הרשימה לגרף */
+{const sp=$('sp'),sl=$('split'),lp=$('lpn');let LW=null;try{LW=+localStorage.getItem('lw')||null}catch(e){}
+ const set=w=>{if(w==null){lp.style.flexBasis='';try{localStorage.removeItem('lw')}catch(e){}}else{LW=Math.max(64,Math.min(sl.clientWidth*.75,w));lp.style.flexBasis=LW+'px';try{localStorage.setItem('lw',LW)}catch(e){}}draw()};
+ if(LW)lp.style.flexBasis=LW+'px';
+ sp.onpointerdown=e=>{if(e.target.closest('button'))return;sp.setPointerCapture(e.pointerId);const r=sl.getBoundingClientRect(),mv=ev=>set(r.right-ev.clientX-11),up=()=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up)};sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up)};
+ sp.onkeydown=e=>{const c=lp.getBoundingClientRect().width;if(e.key=='ArrowRight'){set(c+30);e.preventDefault()}if(e.key=='ArrowLeft'){set(c-30);e.preventDefault()}};
+ $('sb1').onclick=()=>set(64);$('sb0').onclick=()=>set(null);$('sb2').onclick=()=>set(sl.clientWidth*.6);
+ let lw0=0;if(typeof ResizeObserver!='undefined')new ResizeObserver(()=>{const w=$('cvw').clientWidth;if(w&&w!=lw0){lw0=w;draw()}}).observe($('cvw'))}
 /* זום וגלילה: צביטה בשתי אצבעות (נייד), גלגלת עכבר (מחשב), לחיצה כפולה = איפוס */
 const ZM={};let ALLN=0,FROMV=0;const PTR=new Map();let PZ=null;
 function zoomTo(nn,fr,anchorIdx){const N=ALLN;if(!N)return;nn=Math.round(Math.max(Math.min(10,N),Math.min(N,nn)));
@@ -627,16 +658,16 @@ function engChart(R,id,ttl){const C=R.cv;if(!C||C.x.some(v=>v==null))return'';co
  pl=S.map(q=>`<polyline fill="none" style="stroke:${q[2]}" stroke-width="2" ${q[3]?`stroke-dasharray="${q[3]}"`:''} points="${q[1].map((v,i)=>g.X(C.d[i]).toFixed(1)+','+g.Y(v).toFixed(1)).join(' ')}"/>`).join(''),
  dots=S.map((q,i)=>`<circle id="${id}p${i}" r="4" cx="0" cy="0" style="fill:${q[2]};opacity:0"/>`).join(''),
  leg=S.map(q=>`<span style="display:inline-flex;align-items:center;gap:5px;font-size:13px"><svg width="26" height="8" aria-hidden="true"><line x1="0" x2="26" y1="4" y2="4" stroke-width="2.5" style="stroke:${q[2]}" ${q[3]?`stroke-dasharray="${q[3]}"`:''}/></svg>${q[0]}</span>`).join('');
- return`<h3>${ttl}</h3><div class="bar" style="gap:14px" aria-label="מקרא">${leg}</div>
- <div id="${id}wr" style="position:relative"><svg id="${id}cv" viewBox="0 0 ${g.W} ${g.H}" style="width:100%;height:auto;max-height:360px;direction:ltr;touch-action:pan-y;cursor:crosshair" role="img" aria-label="שווי התיק מול המדד לאורך זמן">${grid}<line x1="${g.L}" x2="${g.L}" y1="${g.T}" y2="${g.H-g.B}" style="stroke:var(--mut)"/><line x1="${g.L}" x2="${g.W-g.Rg}" y1="${g.H-g.B}" y2="${g.H-g.B}" style="stroke:var(--mut)"/>${xt}<text x="${g.L+(g.W-g.L-g.Rg)/2}" y="${g.H-4}" text-anchor="middle" font-size="12" style="fill:var(--mut)">תאריך</text><text transform="translate(12 ${g.T+(g.H-g.B-g.T)/2}) rotate(-90)" text-anchor="middle" font-size="12" style="fill:var(--mut)">שווי התיק (₪)</text>
+ return`<h3>${ttl}</h3><div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:8px;min-width:150px;padding-top:6px" aria-label="מקרא">${leg}</div>
+ <div id="${id}wr" style="position:relative;flex:1 1 360px;min-width:0;padding-top:104px"><svg id="${id}cv" viewBox="0 0 ${g.W} ${g.H}" style="width:100%;height:auto;max-height:360px;direction:ltr;touch-action:pan-y;cursor:crosshair" role="img" aria-label="שווי התיק מול המדד לאורך זמן">${grid}<line x1="${g.L}" x2="${g.L}" y1="${g.T}" y2="${g.H-g.B}" style="stroke:var(--mut)"/><line x1="${g.L}" x2="${g.W-g.Rg}" y1="${g.H-g.B}" y2="${g.H-g.B}" style="stroke:var(--mut)"/>${xt}<text x="${g.L+(g.W-g.L-g.Rg)/2}" y="${g.H-4}" text-anchor="middle" font-size="12" style="fill:var(--mut)">תאריך</text><text transform="translate(12 ${g.T+(g.H-g.B-g.T)/2}) rotate(-90)" text-anchor="middle" font-size="12" style="fill:var(--mut)">שווי התיק (₪)</text>
  <line x1="${g.L}" x2="${g.W-g.Rg}" y1="${g.Y(BTP.cap).toFixed(1)}" y2="${g.Y(BTP.cap).toFixed(1)}" stroke-dasharray="2 4" style="stroke:var(--ink);opacity:.45"/>${pl}<line id="${id}cx" x1="0" x2="0" y1="${g.T}" y2="${g.H-g.B}" style="stroke:var(--ink);opacity:0" stroke-dasharray="3 3"/>${dots}</svg>
- <div id="${id}tp" style="position:absolute;top:6px;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;direction:rtl;white-space:nowrap;line-height:1.5"></div></div>
+ <div id="${id}tp" style="position:absolute;top:0;height:98px;box-sizing:border-box;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;direction:rtl;white-space:nowrap;line-height:1.4;grid-template-columns:auto auto;column-gap:14px;align-content:center"></div></div></div>
  <p class="sub" id="${id}cl" aria-live="polite"></p><p class="sub">הקו המקווקו הדק הוא ההון ההתחלתי. <b>מדד</b>: אותו הון התחלתי (${BTP.cap.toLocaleString('he-IL')} ₪) שהושקע במדד בתחילת התקופה, אחרי עמלת קנייה, בלי עמלת מכירה ובלי מס. ${C.real?'המדד הוא ת"א-125 האמיתי (^TA125.TA, מדד מחיר, בלי דיבידנדים).':'אין עדיין נתוני מדד אמיתי בקובץ הנתונים (הרץ משיכת נתונים מחדש), ולכן המדד כאן הוא קירוב: ממוצע שווה של המניות באפליקציה.'} גע או העבר את העכבר על הגרף כדי לראות את הערכים בכל תאריך.</p>`}
 function engCvBind(R,id){const C=R.cv,sv=$(id+'cv');if(!C||!sv)return;const g=cvGeo(C),S=cvSer(C),cap=C.s[0],m=v=>Math.round(v).toLocaleString('he-IL')+' ₪',pc=v=>{const q=(v/cap-1)*100;return(q>=0?'+':'')+q.toFixed(1)+'%'},L=$(id+'cl'),tp=$(id+'tp');
- const at=i=>{const x=g.X(C.d[i]),h=S.map(q=>`<div><b style="color:${q[2]}">${q[0]}:</b> ${m(q[1][i])} (${pc(q[1][i])})</div>`).join('');$(id+'cx').setAttribute('x1',x);$(id+'cx').setAttribute('x2',x);$(id+'cx').style.opacity=1;
+ const at=i=>{const x=g.X(C.d[i]),h=S.map(q=>`<span style="color:${q[2]}">${q[0].replace(' (10 מובילות)','')}</span><span>${m(q[1][i])} (${pc(q[1][i])})</span>`).join('');$(id+'cx').setAttribute('x1',x);$(id+'cx').setAttribute('x2',x);$(id+'cx').style.opacity=1;
   S.forEach((q,k)=>{const c=$(id+'p'+k);c.setAttribute('cx',x);c.setAttribute('cy',g.Y(q[1][i]));c.style.opacity=1});
   L.innerHTML=isoD(new Date(C.d[i]))+' · '+S.map(q=>'<b style="color:'+q[2]+'">'+q[0]+': '+m(q[1][i])+' ('+pc(q[1][i])+')</b>').join(' · ');
-  const f=x/g.W*100;tp.innerHTML='<b>'+isoD(new Date(C.d[i]))+'</b>'+h;tp.style.display='block';if(f<55){tp.style.left='calc('+f+'% + 10px)';tp.style.right='auto'}else{tp.style.right='calc('+(100-f)+'% + 10px)';tp.style.left='auto'}};
+  tp.innerHTML='<b style="grid-column:1/3">'+isoD(new Date(C.d[i]))+'</b>'+h;tp.style.display='grid';const w=tp.offsetWidth,cw=$(id+'wr').clientWidth;tp.style.left=Math.max(0,Math.min(cw-w,x/g.W*cw-w/2))+'px'};
  const mv=e=>{const r=sv.getBoundingClientRect(),t=g.t0+((e.clientX-r.left)/r.width*g.W-g.L)/(g.W-g.Rg-g.L)*(g.t1-g.t0);let b=0,bd=1e18;C.d.forEach((d,i)=>{const q=Math.abs(d-t);if(q<bd){bd=q;b=i}});at(b)};
  sv.onpointermove=mv;sv.onpointerdown=mv;at(C.d.length-1)}
 const MWIN=26;
