@@ -158,6 +158,19 @@ def clean_rows(df, factor):
     return rows
 
 
+def fetch_index(old):
+    """מדד ת"א-125 האמיתי (^TA125.TA): סגירות יומיות ל-5 שנים. אם המשיכה נכשלת נשארים עם הקודם."""
+    try:
+        import yfinance as yf
+        df = retry(lambda: yf.Ticker("^TA125.TA").history(period="5y", interval="1d", auto_adjust=False, actions=False))
+        rows = [[i.strftime("%Y-%m-%d"), round(float(c), 2)] for i, c in zip(df.index, df["Close"]) if c == c]
+        if len(rows) > 200:
+            return {"sym": "^TA125.TA", "rows": rows}
+    except Exception as e:  # noqa: BLE001
+        log(f"מדד ת\"א-125 לא זמין ({str(e)[:100]}), נשאר הקודם")
+    return old.get("index")
+
+
 def download_batch(symbols, start):
     """מושך את כל הסימולים יחד. מחזיר {סימול: DataFrame}."""
     import pandas as pd
@@ -388,7 +401,7 @@ def main():
     ordered = {k: stocks[k] for k in prev if k in stocks}
     ordered.update({k: v for k, v in stocks.items() if k not in ordered})
     fx = fetch_fx() or old.get("fx")
-    out = {"updated": now_il(), "full": full_stamp or now_il(), "fx": fx, "stocks": ordered}
+    out = {"updated": now_il(), "full": full_stamp or now_il(), "fx": fx, "stocks": ordered, "index": fetch_index(old)}
     write_data_js(data_path, out)
 
     with open(os.path.join(base, "tickers_report.txt"), "w", encoding="utf-8") as f:
