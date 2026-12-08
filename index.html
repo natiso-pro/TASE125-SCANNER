@@ -45,6 +45,7 @@ details{border:1px solid var(--line);border-radius:8px;margin:4px 0;background:v
 #tip{font-size:12px;color:var(--mut);margin:0 0 4px}
 ul{margin:6px 0 0;padding:0 18px}li{margin:2px 0}
 .tbl{overflow-x:auto}.note{font-size:12px;color:var(--mut);margin-top:8px}
+.mut{color:var(--mut);font-size:13px}#sy.ok{color:var(--buy)}#sy.er{color:var(--sell)}#sy.sy{color:var(--hold)}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(680px,calc(100% - 24px));max-height:85vh;padding:14px 16px}
 dialog::backdrop{background:#0008}dialog h2{font-size:18px;margin:0 0 6px}dialog h3{font-size:15px;margin:14px 0 4px}dialog p{margin:4px 0}
 .rep{padding:2px 8px;font-size:12px}label.fl{display:block;margin:4px 0}
@@ -76,7 +77,7 @@ body{padding:0}
 <h1>סורק מניות ת״א-125</h1>
 <p class="sub">איתותים טכניים לפי ממוצעים נעים, RSI, MACD ונפח מסחר. <b id="src">נתוני הדגמה</b></p>
 <div class="bar">
- <button id="au"></button><button id="pea" style="display:none;color:var(--sell);border-color:var(--sell)"></button>
+ <button id="au"></button><button id="sy" aria-label="סנכרון בין מכשירים"></button><button id="pea" style="display:none;color:var(--sell);border-color:var(--sell)"></button>
 </div>
 <div class="bar" id="dash" style="margin-bottom:8px"></div>
 <div class="grid" id="split">
@@ -105,7 +106,7 @@ body{padding:0}
  <div class="bar" id="t3"></div><div id="vb3"></div></div>
 <div id="v4" hidden><h1>הסברים</h1><div id="vb4"></div></div>
 </div></div>
-<dialog id="dlg"><div id="dbody"></div><div class="bar"><button id="dx">סגירה</button></div></dialog>
+<dialog id="sdlg"><div id="sbody"></div><div class="bar"><button id="sx">סגירה</button></div></dialog><dialog id="dlg"><div id="dbody"></div><div class="bar"><button id="dx">סגירה</button></div></dialog>
 <script>const OFF={"asof":"2026-11-19","s":{"טבע":[139.2,5.823,162422.0,"לא"],"אלביט מערכות":[2314.2,5.478,108492.0,"לא"],"לאומי":[73.97,5.405,108588.0,"לא"],"פועלים":[73.45,5.194,95820.0,"לא"],"הפניקס":[171.8,4.466,43379.0,"לא"],"דיסקונט א":[29.99,4.062,36698.0,"לא"],"טאואר":[443.0,3.838,50288.0,"לא"],"מזרחי טפחות":[211.7,3.603,55168.0,"לא"],"נובה":[1026.0,3.466,31316.0,"לא"],"אנלייט אנרגיה":[213.0,3.267,29823.0,"לא"],"פאלו אלטו":[1070.0,2.528,873893.0,"לא"],"הראל השקעות":[182.5,2.366,37497.0,"לא"],"בזק":[6.79,2.065,18656.0,"לא"],"כלל עסקי ביטוח":[259.1,1.993,20949.0,"לא"],"נייס":[300.9,1.947,17260.0,"לא"],"אורמת טכנו":[296.5,1.856,16770.0,"לא"],"או פי סי אנרגיה":[92.35,1.776,28652.0,"לא"],"עזריאלי קבוצה":[324.7,1.477,40431.0,"לא"],"נאוויטס פטר יהש":[119.9,1.456,14812.0,"לא"],"נקסט ויז'ן":[176.1,1.408,16317.0,"לא"],"ביג":[695.0,1.315,18011.0,"לא"],"הבורסה לניע בתא":[125.1,1.233,11599.0,"לא"],"מגה אור":[455.7,1.232,17385.0,"כן"],"בינלאומי":[210.0,1.212,21062.0,"לא"],"מנורה מב החז":[490.1,1.186,30623.0,"לא"],"מגדל ביטוח":[17.98,1.16,19056.0,"לא"],"איי.סי.אל":[13.81,1.105,17825.0,"לא"],"מליסרון":[392.2,1.015,18708.0,"לא"],"קמטק":[322.2,1.013,14766.0,"לא"],"ניו-מד אנרג יהש":[17.08,0.999,20083.0,"לא"],"פז אנרגיה":[815.1,0.972,8780.0,"לא"],"אל על":[21.83,0.829,12931.0,"לא"],"מבנה":[12.83,0.781,9287.0,"לא"],"שטראוס":[115.0,0.776,13492.0,"לא"],"דלק קבוצה":[78.05,0.774,14274.0,"לא"],"דוראל אנרגיה":[50.24,0.753,11333.0,"לא"],"שיכון ובינוי":[16.95,0.711,9880.0,"לא"],"שפיר הנדסה":[39.86,0.697,14309.0,"לא"],"שופרסל":[31.26,0.692,8340.0,"לא"],"בית שמש":[712.5,0.67,6805.0,"לא"],"מטריקס":[111.9,0.596,10358.0,"לא"],"אנרג'יקס":[17.59,0.571,10523.0,"לא"],"ג'נריישן קפיטל":[2.31,0.549,5065.0,"לא"],"בזן":[2.01,0.488,6299.0,"לא"],"מיטב השקעות":[106.0,0.48,9032.0,"לא"],"אמות":[17.79,0.467,8790.0,"לא"],"אלוני חץ":[26.15,0.452,5917.0,"לא"],"פרטנר":[34.27,0.45,6433.0,"לא"],"פתאל החזקות":[642.0,0.413,10593.0,"לא"],"פיבי":[272.4,0.41,9657.0,"לא"],"מקס סטוק":[34.78,0.404,4866.0,"לא"],"אלקטרה":[109.0,0.4,8357.0,"לא"],"ישראמקו יהש":[2.2,0.391,5732.0,"לא"],"אנרג'יאן":[29.44,0.384,5425.0,"לא"],"ריט 1":[21.2,0.376,4294.0,"לא"],"רציו יהש":[4.89,0.37,5496.0,"לא"],"נופר אנרג'י":[113.2,0.358,4496.0,"לא"],"דמרי":[366.8,0.352,8453.0,"לא"],"חילן":[245.5,0.344,5638.0,"לא"],"קנון":[190.3,0.334,9916.0,"לא"],"סלקום":[31.07,0.311,5250.0,"לא"],"פורמולה מערכות":[367.4,0.309,5634.0,"לא"],"וואן טכנולוגיות":[69.25,0.294,5100.0,"לא"],"נאייקס":[167.0,0.284,6366.0,"לא"],"תורפז":[47.6,0.276,5188.0,"לא"],"חברה לישראל":[73.15,0.25,5540.0,"לא"],"משק אנרגיה":[8.07,0.249,5976.0,"לא"],"אקונרג'י":[58.13,0.234,4489.0,"לא"],"אינרום":[24.9,0.234,3722.0,"לא"],"ארגו פרופרטיז":[125.8,0.231,2966.0,"לא"],"רמי לוי":[315.3,0.231,4343.0,"לא"],"ורידיס":[48.15,0.223,7392.0,"לא"],"קיסטון אינפרא":[18.45,0.222,3973.0,"לא"],"ישראכרט":[10.37,0.221,3378.0,"לא"],"ארפורט סיטי":[54.23,0.217,5649.0,"לא"],"אשטרום קבוצה":[50.39,0.214,5620.0,"לא"],"גב ים":[36.32,0.213,8012.0,"לא"],"אאורה":[15.85,0.211,4503.0,"לא"],"פוקס":[291.7,0.208,4057.0,"לא"],"פריורטק":[222.9,0.208,2643.0,"לא"],"ישרוטל":[128.1,0.205,7700.0,"לא"],"איילון":[152.3,0.196,4321.0,"לא"],"איידיאיי ביטוח":[245.3,0.19,3628.0,"לא"],"מבטח שמיר":[356.4,0.187,3467.0,"לא"],"רימון":[107.4,0.183,4228.0,"לא"],"סקופ":[251.7,0.177,3331.0,"לא"],"ישראל קנדה":[10.81,0.17,4681.0,"לא"],"אייאיאס":[615.2,0.152,3578.0,"לא"],"דלתא גליל":[200.1,0.143,5251.0,"כן"],"איביאי בית השק":[382.3,0.13,5420.0,"לא"],"דניה סיבוס":[113.5,0.129,3736.0,"לא"],"מור השקעות":[41.29,0.128,3012.0,"לא"],"דנאל":[438.2,0.121,2614.0,"לא"],"אקויטל":[95.05,0.11,3453.0,"לא"],"נטו מלינדה":[113.1,0.109,2361.0,"לא"],"אפריקה מגורים":[194.6,0.107,2465.0,"לא"],"אר פי אופטיקל":[30.37,0.103,2271.0,"לא"],"אפי נכסים":[172.3,0.101,7212.0,"לא"],"יוחננוף":[313.6,0.097,4543.0,"לא"],"רבוע נדלן":[280.5,0.093,3422.0,"לא"],"להב":[10.84,0.084,3178.0,"לא"],"שוב אנרגיה":[3.81,0.082,3732.0,"לא"],"סאמיט":[36.32,0.08,2687.0,"לא"],"אופקו הלת'":[5.46,0.077,3603.0,"לא"],"קבוצת תדהר":[162.8,0.073,8271.0,"לא"],"לפידות קפיטל":[72.04,0.073,4293.0,"לא"],"פרשקובסקי":[104.5,0.071,2236.0,"לא"],"אזורים":[13.45,0.071,2957.0,"לא"],"קרסו מוטורס":[26.01,0.069,2467.0,"לא"],"אלקו":[101.3,0.062,2648.0,"לא"],"אמפא":[13.86,0.042,3492.0,"לא"],"תמר פטרוליום":[25.95,0.04,2322.0,"לא"],"עמרם":[30.0,0.04,2364.0,"לא"],"וילאר":[174.0,0.037,3058.0,"לא"],"ישרס":[705.9,0.034,3454.0,"לא"],"יוניברסל מוטורס":[25.38,0.033,3198.0,"לא"],"טלסיס":[326.5,0.033,2983.0,"לא"],"ווישור גלובלטק":[12.14,0.032,1827.0,"לא"],"אפקון החזקות":[515.5,0.029,3127.0,"לא"],"מספנות ישראל":[105.0,0.026,2625.0,"לא"],"דלתא מותגים":[98.23,0.024,2458.0,"לא"],"אלפא תאו":[39.74,0.018,3675.0,"לא"],"בגירה":[9.99,0.009,2774.0,"לא"],"אביסרור":[10.24,0.005,3202.0,"לא"]}};</script>
 <script src="data.js" charset="utf-8"></script>
 <script>
@@ -866,6 +867,8 @@ function uniHTML(U,P){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%',m=v=>(v>=
  ${engChart(U,'u_','שווי התיק: מנוע אחוד מול השקעה במדד')}`}
 function runUni(cap,fee,prog,cb){fcUniEngine({prog,done:EP=>{let U=null,er='אין מספיק היסטוריה משותפת (נדרשים כ-35 שבועות שבהם גם המנוע וגם הדירוג זמינים).';try{const R0=fcPool(5,0);if(R0.err)er=R0.err;else{U=fcUniBuild(R0,EP,{cap,fee});if(U)U.R0=R0}}catch(e){er='שגיאה בחישוב'}
   if(U){UNI=U;fcUniLedger(U)}cb(U,er)}})}
+function cmpBasis(cap,fee){let last=0,n=0;for(const k in data){n++;const r=data[k].rows;if(r&&r.length)last=Math.max(last,+r[r.length-1].d)}const st=PF.str||DEF;
+ return{sig:JSON.stringify([n,last,st,cap,fee,PLIQ,PV2]),txt:`בסיס ההשוואה: נתונים עד ${isoD(new Date(last))} · ${n} מניות · כללי המסחר לפי איתותים: פוזיציה ${st.pos}%, עד ${st.max} מניות, סטופ ${st.stop}%, מימוש ${st.take||'ללא'}, צינון ${st.cool}, החזקה מינימלית ${st.hold} · סף נזילות ${PLIQ/1e6} מיליון ₪ · תנאי איתות: ${Object.keys(PV2).filter(k=>PV2[k]).map(k=>MN2[k]).join(', ')}. אם התוצאה שונה ממכשיר אחר, השווה את השורה הזו.`}}
 let CMPX=(()=>{try{return JSON.parse(localStorage.getItem('cmpx:last'))}catch(e){return null}})();
 function openCmpX(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
  openD(`<h2>השוואת סימולציות</h2>${demoNote()}<p class="sub">אותה תקופה, אותו הון התחלתי: (1) המסחר האוטומטי לפי האיתותים הרגילים של האפליקציה, עם הכללים שהגדרת בטאב "מסחר אוטומטי", (2) ההמלצות השבועיות של המנוע האחוד, (3) המודל המשותף: קנייה של 10 המובילות בכל שבוע, ו-(4) החזקת מדד ת"א-125. מנוע התחזית פועל על מניה אחת בכל פעם ולכן נבדק בטאב "סימולציית מנוע". ההשוואה היא על רווח אחרי עמלות ומס.</p>
@@ -887,9 +890,10 @@ function openCmpX(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id=
    $('x_res').innerHTML=`<div class="tbl"><table><thead><tr><th></th><th>רווח/הפסד</th><th>תשואה על ההון</th><th>Drawdown מקס׳</th><th>Sharpe</th><th>אחרי מס 25% (אומדן)</th></tr></thead><tbody>${row('<b>מנוע אחוד</b>',U.M)}${row('מסחר לפי איתותים',S)}${SZ?row('מודל משותף (10 מובילות, בלי שער)',SZ):''}${ix}</tbody></table></div>
    <p class="${best[1]>0?'up':'dn'} b">${best[1]>0?'הרווח הגבוה ביותר בתקופה: '+best[0]+' ('+m(best[1])+').':'בתקופה הזו אף חלופה לא הרוויחה. הפחות גרועה: '+best[0]+' ('+m(best[1])+').'}${U.M.total==0&&U.M.tr==0?' המנוע האחוד נשאר במזומן כל התקופה כי אף כלל לא עבר את הסף.':''}</p>
    <p class="sub">תקופה: ${isoD(U.from)} עד ${isoD(U.to)}. הבדיקה של האיתותים היא על ההיסטוריה עם הכללים כפי שהוגדרו, וייתכן שהם כוונו לפי אותה תקופה (התאמה לעבר). המנוע האחוד בוחר כלל בכל שבוע רק לפי נתונים שהיו ידועים אז. לכן יתרון של האיתותים כאן אינו הוכחה, והבדיקה האמינה יותר היא היומן החי של המנוע האחוד והסימולציה החיה של המסחר האוטומטי.</p>
+   <p class="sub">${cmpBasis(cap,fee).txt}</p>
    ${engChart(V,'x_','CASHFLOW: שווי התיק בכל סימולציה מול השקעה במדד ת"א-125')}`;engCvBind(V,'x_');
-   CMPX={cap,fee,html:$('x_res').innerHTML,cv:V.cv};try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}})}
- if(CMPX&&CMPX.cv&&CMPX.html){$('x_cap').value=CMPX.cap;$('x_fee').value=CMPX.fee;$('x_res').innerHTML=CMPX.html;engCvBind({cv:CMPX.cv},'x_')}}
+   CMPX={cap,fee,html:$('x_res').innerHTML,cv:V.cv,sig:cmpBasis(cap,fee).sig};try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}})}
+ if(CMPX&&CMPX.cv&&CMPX.html){$('x_cap').value=CMPX.cap;$('x_fee').value=CMPX.fee;$('x_res').innerHTML=(CMPX.sig==cmpBasis(CMPX.cap,CMPX.fee).sig?'':'<p class="dn b">ההשוואה השמורה בוצעה לפני שהנתונים או ההגדרות השתנו. לחץ "הרץ השוואה" כדי לרענן.</p>')+CMPX.html;engCvBind({cv:CMPX.cv},'x_')}}
 function openUni(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
  openD(`<h2>מנוע אחוד: כל המניות, המלצה שבועית אחת</h2>${demoNote()}<p class="sub">המנוע בוחן את כל המניות ומפיק בכל שבוע המלצה אחת: אילו ${PNN} מניות לקנות, או להמתין. הוא משלב את הדירוג המשותף (למעלה מ-100 מניות במודל אחד) עם המנוע של כל מניה לחוד, ובוחר כל שבוע את הכלל שהוכיח את עצמו ב-${MWIN} השבועות האחרונים, אחרת ממתין. המטרה היא רווח אחרי עמלות ומס. הבדיקה ההיסטורית והיומן החי מראים אם זה באמת עובד.</p>
  <div>${fld('u_cap','הון התחלתי (₪)',P.cap)}${fld('u_fee','עמלה % לכל כיוון',P.fee)}</div><div class="bar"><button id="u_run" class="on">הרץ מנוע אחוד</button></div><div id="u_res">${UNIL.length?fcUniLedgerHtml():''}</div>`);
@@ -1067,7 +1071,7 @@ const daysSince=d=>d?(Date.now()-new Date(d))/864e5:1e9;
 const equity=()=>PF.cash+Object.keys(PF.pos).reduce((a,k)=>a+PF.pos[k].q*(lastP(k)||PF.pos[k].avg),0);
 function stLbl(){$('st').textContent='מסחר לפי איתותים'+(PF.autoOn?' · אוטומטי פעיל':'');$('st').className=PF.autoOn?'on':''}
 function autoStep(){
- if(!PF.autoOn||!real||!isHttp())return;
+ if(!PF.autoOn||!real||!syTradeOk())return;
  const S=PF.str||DEF;let ch=false;
  for(const k of Object.keys(PF.pos)){const p=lastP(k);if(!p||!data[k])continue;const q=PF.pos[k],a=A(k);let why=null;
   if(p<=q.avg*(1-S.stop/100))why='סטופ-לוס';
@@ -1079,7 +1083,7 @@ function autoStep(){
   const c=Object.keys(data).filter(k=>!PF.pos[k]&&lastP(k)&&A(k).act=='קנייה'&&daysSince((PF.sold||{})[k])>=S.cool).sort((x,y)=>A(y).sc-A(x).sc);
   for(const k of c){if(slots<=0)break;const p=lastP(k),q=Math.floor(Math.min(PF.cash,eq*S.pos/100)/(p*(1+FEE)));if(q>=1&&!trade(k,'buy',q,p,'איתות קנייה'))slots--,ch=true}}
 
- if(ch)renderList();liveSnap()}
+ if(ch){renderList();if(!isHttp()&&SYC)syRun('bg')}liveSnap()}
 function backtest(S,opt){opt=opt||{};const T0=opt.t0==null?-Infinity:opt.t0,T1=opt.t1==null?Infinity:opt.t1;
  const ks=Object.keys(data).filter(k=>data[k].rows.length>260);if(!ks.length)return null;
  const MKB=buildMkt(),I={},ix={},ds=new Set();
@@ -1298,7 +1302,7 @@ function hitRun(ty,out){
 function readS(){const S0=PF.str||DEF,g=(id,d,mn,mx)=>{const e=$(id),v=e?parseFloat(e.value):NaN;return isNaN(v)?d:Math.min(mx,Math.max(mn,v))};
  PF.str={pos:g('s_pos',S0.pos,.5,100),max:Math.round(g('s_max',S0.max,1,10000)),stop:g('s_stop',S0.stop,.5,90),take:g('s_take',S0.take,0,500),cool:g('s_cool',S0.cool,0,60),hold:g('s_hold',S0.hold,0,60)};savePF();return PF.str}
 function toggleAuto(){
- if(!PF.autoOn&&(!real||!isHttp())){alert('מסחר אוטומטי פועל רק על נתונים אמיתיים ובסורק שנפתח דרך http://localhost:8765/. המתן קודם לטעינת נתונים אמיתיים.');return}
+ if(!PF.autoOn&&(!real||!(isHttp()||hosted()&&SYC))){alert('מסחר אוטומטי פועל רק על נתונים אמיתיים, במחשב דרך http://localhost:8765/ או בטלפון אחרי חיבור סנכרון. המתן קודם לטעינת נתונים אמיתיים.');return}
  PF.autoOn=!PF.autoOn;savePF();stLbl()}
 function openStr(res,mode){
  mode=mode||STRM;
@@ -1353,6 +1357,119 @@ async function quick(){
 $('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;thm=dk?'light':'dark';try{localStorage.setItem('thm',thm)}catch(e){}applyTheme()};applyTheme();
 addEventListener('resize',draw);
 window.TASE_DATA&&Object.keys(window.TASE_DATA.stocks).length?loadReal(window.TASE_DATA):loadDemo();
+/* ===== סנכרון בין מכשירים: Gist סודי; המפתח נשמר רק במכשיר הזה ===== */
+const APPV='2026-12-03',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w1','fc:reg','fc:btn','uni:led','pf1'],SYL=['auto','fc:liq','fc:ap','cmpx:last'];
+const syK=k=>SYU.includes(k)||SYL.includes(k)||k.startsWith('fl:');
+const syLS=Storage.prototype.setItem,syRd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let SYX={mine:null,blk:'',hb:0,ok:0},SYC=syRd('sync:cfg'),SYT=syRd('sync:ts')||{},SYS={st:SYC?'ok':'off',msg:'',pend:false,busy:false,tm:0,wait:'',wt:0};
+const syWr=(k,v)=>{try{syLS.call(localStorage,k,v)}catch(e){}};
+const syCn=v=>JSON.stringify(v,(k,x)=>x&&typeof x=='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);
+const sySame=(a,b)=>{try{return syCn(JSON.parse(a))==syCn(JSON.parse(b))}catch(e){return a===b}};
+const syEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const syAgo=t=>{if(!t)return'-';const m=Math.round((Date.now()-t)/6e4);return m<1?'עכשיו':m<60?'לפני '+m+' דק׳':m<1440?'לפני '+Math.round(m/60)+' שע׳':'לפני '+Math.round(m/1440)+' ימים'};
+const syDD=()=>{const D=window.TASE_DATA;return D&&D.updated?D.updated.slice(0,16).replace('T',' '):'-'};
+/* איחוד: לכל רשומה מפתח; בהתנגשות נבחרת הרשומה שהסתיימה (out) ואז הגדולה לפי JSON, כדי שהתוצאה זהה בשני המכשירים */
+const syPk=(x,e)=>{if(!x)return e;const a=x.out!=null,b=e.out!=null;return a!=b?(b?e:x):JSON.stringify(e)>JSON.stringify(x)?e:x};
+const syUn=(L,kf)=>{const m=new Map();L.forEach(e=>{if(e==null)return;const k=kf(e);m.set(k,syPk(m.get(k),e))});return[...m.values()]};
+function syMg(k,a,b,aNew){
+ if(a==null)return b;if(b==null)return a;
+ const ks=(x,y)=>[...new Set([...Object.keys(x),...Object.keys(y)])].sort();
+ if(k=='fc:w1'){const o={};ks(a,b).forEach(s=>o[s]=syUn([...(a[s]||[]),...(b[s]||[])],e=>e.basedOn).sort((p,q)=>p.basedOn<q.basedOn?-1:1));return o}
+ if(k=='fc:reg'){const o={};ks(a,b).forEach(s=>o[s]=syUn([...(a[s]||[]),...(b[s]||[])],e=>JSON.stringify(e)).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:JSON.stringify(p)<JSON.stringify(q)?-1:1).slice(-40));return o}
+ if(k=='fc:btn'){const o={};ks(a,b).forEach(s=>o[s]=[...new Set([...(a[s]||[]),...(b[s]||[])])].sort());return o}
+ if(k=='uni:led')return syUn([...a,...b],e=>e.d).sort((p,q)=>p.d<q.d?-1:1);
+ /* pf1: המצב (יתרה, פוזיציות, הגדרות) מהצד המעודכן; היומן מאוחד */
+ const w=aNew?a:b,o=aNew?b:a;return Object.assign({},w,{log:syUn([...(a.log||[]),...(b.log||[])],e=>e.t+'|'+e.k+'|'+e.side).sort((p,q)=>p.t<q.t?1:-1).slice(0,200)})}
+const syCnt=v=>{let n=0;(function f(x){if(Array.isArray(x))n+=x.length;else if(x&&typeof x=='object')Object.values(x).forEach(f)})(v);return n};
+async function syApi(path,opt){
+ const r=await fetch(path.startsWith('http')?path:'https://api.github.com'+path,Object.assign({headers:{Authorization:'Bearer '+SYC.tok,Accept:'application/vnd.github+json'}},opt));
+ if(r.status==401||r.status==403)throw new Error('auth');if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function syFind(){for(let p=1;p<=3;p++){const L=await syApi('/gists?per_page=100&page='+p);const g=L.filter(x=>x.description==SYD&&x.files&&x.files[SYF]).sort((a,b)=>a.created_at<b.created_at?-1:1)[0];if(g)return g.id;if(L.length<100)break}return null}
+async function syGet(id){const g=await syApi('/gists/'+id),f=g.files[SYF];if(!f)throw new Error('nofile');
+ const t=f.truncated?await(await fetch(f.raw_url)).text():f.content;const j=JSON.parse(t);return{keys:j.keys||{},dev:j.dev||{}}}
+function syUI(){
+ const c=$('sy'),S=SYS,m={off:['','סנכרון: כבוי'],ok:['ok','סונכרן '+syAgo(SYC&&SYC.last)],sy:['sy','מסנכרן…'],er:['er','שגיאת סנכרון']}[S.pend?'ok':S.st];
+ c.className='chip '+m[0];c.textContent=S.pend?'יש עדכון מהמכשיר השני · לחץ לרענון':S.wait?'ממתין ל'+S.wait:SYX.blk&&SYC?'מסחר אוטומטי ממתין: '+SYX.blk:m[1];
+ const dl=$('sdlg');if(!dl.open)return;const b=$('sbody');let h='<h2>סנכרון בין מכשירים</h2>';
+ if(!SYC){h+='<p>הנתונים נשמרים ב-Gist סודי בחשבון ה-GitHub שלך, ושני המכשירים קוראים וכותבים אליו.</p><ol><li>צור מפתח גישה עם הרשאת gist בלבד: <a href="https://github.com/settings/tokens/new?scopes=gist&description=TASE125-sync" target="_blank" rel="noopener">פתיחת יצירת המפתח</a>.</li><li>הדבק אותו כאן. במכשיר הראשון האפליקציה תיצור את ה-Gist, ובמכשיר השני תמצא אותו בעצמה.</li></ol><div class="bar"><input id="stk" type="password" placeholder="ghp_…" autocomplete="off" aria-label="מפתח גישה" style="direction:ltr;flex:1 1 220px;padding:8px"><input id="snm" type="text" placeholder="שם המכשיר" aria-label="שם המכשיר" value="'+syEsc(/Android|iPhone/i.test(navigator.userAgent)?'טלפון':'מחשב')+'" style="flex:0 1 140px;padding:8px"><button id="sgo">חבר וסנכרן</button></div><p class="mut">המפתח נשמר רק בדפדפן של המכשיר הזה, לא בקובץ ולא ב-GitHub. אפשר לנתק בכל רגע, וגם לבטל אותו ב-GitHub.</p>'+(S.msg?'<p style="color:var(--sell)">'+syEsc(S.msg)+'</p>':'')}
+ else{h+='<div class="bar"><b>מצב:</b><span>'+(S.st=='sy'?'מסנכרן…':S.st=='er'?'שגיאת סנכרון':'מחובר, סונכרן '+syAgo(SYC.last))+'</span><button id="sgo">סנכרן עכשיו</button><button id="sdc">נתק מכשיר</button></div>';
+  if(S.msg)h+='<p style="color:var(--'+(S.st=='er'?'sell':'buy')+')">'+syEsc(S.msg)+'</p>';
+  const dv=SYC.dev||{},mx=Object.values(dv).reduce((a,x)=>x.d>a?x.d:a,'');
+  h+='<h3>מכשירים מחוברים</h3><table style="width:100%"><tr><th>מכשיר</th><th>סנכרון אחרון</th><th>גרסה</th><th>נתונים עד</th></tr>'+Object.entries(dv).map(([i,x])=>'<tr><td>'+syEsc(x.n)+(i==SYC.id?' (זה)':'')+'</td><td>'+syAgo(x.t)+'</td><td>'+syEsc(x.a)+'</td><td'+(x.d<mx?' style="color:var(--sell)"':'')+'>'+syEsc(x.d)+'</td></tr>').join('')+'</table>'+(Object.values(dv).some(x=>x.d<mx)?'<p class="mut">למכשיר באדום נתוני מחירים ישנים יותר. המחירים נטענים מהענן (מתעדכן כל 30 דק׳ בימי מסחר) והמכשיר מחליף לגרסה החדשה ביותר. לעדכון מיידי: Run workflow בענן.</p>':'')+
+  '<h3>מה מסונכרן</h3><table style="width:100%"><tr><th>פריט</th><th>התנגשות</th></tr><tr><td>הגדרות מסחר אוטומטי ותיק (יתרה, פוזיציות)</td><td>הצד המעודכן; יומן העסקאות מאוחד</td></tr><tr><td>יומני תחזיות למניות, יומן המנוע האחוד, אירועים</td><td>איחוד לפי תאריך, בלי מחיקה</td></tr><tr><td>סף נזילות, הגדרות רענון, בחירות לכל מניה, ההשוואה האחרונה</td><td>העדכון האחרון</td></tr></table><p class="mut">לא מסונכרנים: ערכת צבעים, רוחב הרשימה, וקיבוץ הרשימה, כי הם שייכים למסך. מחירים: כל מכשיר טוען את הגרסה החדשה ביותר (ענן או מקומית).</p>'}
+ b.innerHTML=h;const go=$('sgo');if(go)go.onclick=SYC?()=>syRun('manual'):()=>syConn($('stk').value.trim(),$('snm').value.trim()||'מכשיר');const dc=$('sdc');if(dc)dc.onclick=()=>{syRel();try{localStorage.removeItem('sync:cfg')}catch(e){}SYC=null;SYS.st='off';SYS.msg='';syUI()}}
+async function syConn(tok,name){
+ if(!tok){SYS.msg='הדבק מפתח גישה';return syUI()}
+ SYC={tok,name,id:Math.random().toString(36).slice(2,8),gid:null};SYS.st='sy';SYS.msg='';syUI();
+ try{let g=await syFind();if(!g)g=(await syApi('/gists',{method:'POST',body:JSON.stringify({description:SYD,public:false,files:{[SYF]:{content:JSON.stringify({v:1,keys:{},dev:{}})}}})})).id;
+  SYC.gid=g;syWr('sync:cfg',JSON.stringify(SYC));await syRun('manual')}
+ catch(e){SYC=null;SYS.st='off';SYS.msg=e.message=='auth'?'המפתח לא תקין או בלי הרשאת gist':'לא ניתן להגיע ל-GitHub';syUI()}}
+async function syRun(mode){
+ if(!SYC||SYS.busy)return;SYS.busy=true;SYS.st='sy';SYS.msg='';syUI();
+ try{const R=await syGet(SYC.gid);let chL=0,chR=0,addL=0,addR=0,fromR=0;
+  const ks=new Set(Object.keys(R.keys));for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(syK(k))ks.add(k)}
+  for(const k of ks){if(!syK(k))continue;const lv=localStorage.getItem(k),lt=SYT[k]||0,r=R.keys[k],rv=r?r.v:null,rt=r?r.t:0;let nv,nt;
+   try{if(SYU.includes(k)){nv=lv==null?rv:rv==null?lv:JSON.stringify(syMg(k,JSON.parse(lv),JSON.parse(rv),lt>=rt));nt=Math.max(lt,rt)}
+    else if(rv!=null&&rt>lt){nv=rv;nt=rt}else{nv=lv;nt=lt}}catch(e){continue}
+   if(nv==null)continue;
+   if(lv==null||!sySame(nv,lv)){syWr(k,nv);chL++;if(SYU.includes(k)&&lv!=null)addL+=Math.max(0,syCnt(JSON.parse(nv))-syCnt(JSON.parse(lv)));else fromR++}
+   if(rv==null||!sySame(nv,rv)){R.keys[k]={t:nt||Date.now(),v:nv};chR++;if(SYU.includes(k)&&rv!=null)addR+=Math.max(0,syCnt(JSON.parse(nv))-syCnt(JSON.parse(rv)))}
+   SYT[k]=R.keys[k]?R.keys[k].t:nt}
+  const me=R.dev[SYC.id];if(chR||mode!='bg'||!me||Date.now()-me.t>6e5){R.dev[SYC.id]={n:SYC.name,t:Date.now(),a:APPV,d:syDD()};chR++}
+  if(chR)await syApi('/gists/'+SYC.gid,{method:'PATCH',body:JSON.stringify({files:{[SYF]:{content:JSON.stringify({v:1,keys:R.keys,dev:R.dev})}}})});
+  syWr('sync:ts',JSON.stringify(SYT));SYC.last=Date.now();SYC.dev=R.dev;syWr('sync:cfg',JSON.stringify(SYC));
+  SYS.st='ok';SYS.msg=chL?'מוזג: נוספו '+addL+' רשומות למכשיר הזה'+(addR?' ו-'+addR+' למכשיר השני':'')+(fromR?', עודכנו '+fromR+' הגדרות':'')+'. לא נמחקה אף רשומה.':'הכול מעודכן.';
+  if(chL){/* מצב האפליקציה נטען בהפעלה, לכן צריך טעינה מחדש כדי שהשינויים יופיעו */
+   if(isHttp()){const p=localStorage.getItem('pf1'),f=localStorage.getItem('fc:w1');await Promise.all([p&&fetch('/portfolio',{method:'POST',body:p}),f&&fetch('/forecast',{method:'POST',body:f})].filter(Boolean)).catch(()=>{})}
+   const lr=+sessionStorage.getItem('sync:rl')||0;if(mode!='bg'&&Date.now()-lr>6e4){try{sessionStorage.setItem('sync:rl',Date.now())}catch(e){}SYS.busy=false;return location.reload()}SYS.pend=true}}
+ catch(e){SYS.st='er';SYS.msg=e.message=='auth'?'המפתח בוטל או פג תוקף. צור מפתח חדש, נתק והתחבר מחדש.':'לא ניתן להגיע ל-GitHub. השינויים נשמרים במכשיר ויישלחו כשהחיבור יחזור.'}
+ SYS.busy=false;syUI()}
+Storage.prototype.setItem=function(k,v){if(this===localStorage&&syK(k)){let o=null;try{o=localStorage.getItem(k)}catch(e){}
+  syLS.call(this,k,v);if(o!==v&&!sySame(o,v)){SYT[k]=Date.now();syLS.call(this,'sync:ts',JSON.stringify(SYT));if(SYC){clearTimeout(SYS.tm);SYS.tm=setTimeout(()=>syRun('bg'),5000)}}return}
+ return syLS.call(this,k,v)};
+$('sy').onclick=()=>{if(SYS.pend)return location.reload();$('sdlg').showModal();syUI()};
+$('sx').onclick=()=>$('sdlg').close();$('sdlg').addEventListener('click',e=>{if(e.target==$('sdlg'))$('sdlg').close()});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;SYX.ok=0;await syRun(PF.autoOn&&!isHttp()?'boot':'bg');await syHb();await syAuto();autoStep()});setInterval(syUI,6e4);syUI();if(SYC)setTimeout(()=>syRun('boot'),1500);
+/* ===== נעילת הרצה: מסחר אוטומטי או סימולציה רצים רק במכשיר אחד. הנעילה בקובץ נפרד ב-Gist ===== */
+const SYLK='lock.json',SYKIND={e_run:'סימולציית מנוע',x_run:'השוואת סימולציות',u_run:'סימולציית מנוע אחוד',s_bt:'בדיקת אסטרטגיה',s_wf:'בדיקת אסטרטגיה',s_op:'אופטימיזציה',s_ab:'בדיקת אסטרטגיה',s_hit:'בדיקת איתותים',fc_pool:'המודל המשותף',fc_scan:'סריקת תחזיות',s_au:'מסחר אוטומטי'};
+const syLkBusy=l=>!!(l&&l.id&&l.id!=SYC.id&&Date.now()-l.t<24e4);
+async function syLkGet(){const g=await syApi('/gists/'+SYC.gid),f=g.files[SYLK];try{return f?JSON.parse(f.content):{}}catch(e){return{}}}
+const syLkPut=(l,ka)=>syApi('/gists/'+SYC.gid,{method:'PATCH',keepalive:!!ka,body:JSON.stringify({files:{[SYLK]:{content:JSON.stringify(l)}}})});
+/* true = אפשר להריץ; אחרת מוחזרת הנעילה של המכשיר השני. בלי חיבור או בלי רשת אין תיאום (shortcut: אפשר להריץ בשניים כשאין רשת) */
+async function syAcq(kind){if(!SYC)return true;
+ try{let l=await syLkGet();if(syLkBusy(l))return l;
+  await syLkPut({id:SYC.id,n:SYC.name,k:kind,t:Date.now()});await new Promise(r=>setTimeout(r,1500));
+  l=await syLkGet();if(l.id!=SYC.id)return l;
+  SYX.mine=kind;SYX.ok=Date.now();clearInterval(SYX.hb);SYX.hb=setInterval(syHb,9e4);return true}catch(e){return true}}
+async function syRel(ka){if(!SYX.mine||!SYC)return;SYX.mine=null;clearInterval(SYX.hb);try{await syLkPut({},ka)}catch(e){}}
+async function syHb(){if(!SYX.mine)return;try{const l=await syLkGet();if(syLkBusy(l)){SYX.mine=null;clearInterval(SYX.hb);return}await syLkPut({id:SYC.id,n:SYC.name,k:SYX.mine,t:Date.now()});SYX.ok=Date.now()}catch(e){}}
+/* מסחר אוטומטי פעיל במחשב: מחזיק נעילה כל עוד הוא פועל; אם מכשיר אחר מחזיק, המסחר ממתין */
+/* במחשב: מסחר כל עוד אין נעילה אצל אחר. בטלפון: רק עם נעילה שאומתה ב-2 הדקות האחרונות ואחרי שהמצב המסונכרן נטען (אחרת חזרה מהשעיה עלולה לסחור על מצב ישן) */
+const syTradeOk=()=>isHttp()?!SYX.blk:!!(hosted()&&SYC&&SYX.mine=='מסחר אוטומטי'&&Date.now()-SYX.ok<12e4&&!SYS.pend);
+async function syAuto(){if(!SYC||!PF.autoOn||!(isHttp()||hosted())){SYX.blk='';if(SYX.mine=='מסחר אוטומטי'&&!PF.autoOn)syRel();return}
+ if(SYX.mine){SYX.blk='';return}const r=await syAcq('מסחר אוטומטי');SYX.blk=r===true?'':(r.n||'מכשיר אחר');syUI();if(r===true&&!isHttp())autoStep()}
+/* מכשיר ממתין: בודק כל 8 שניות, וכשהשני מסיים מושך את העדכונים */
+function syWait(l){const nm=(l.n||'מכשיר אחר')+' ('+(l.k||'הרצה')+')';alert('המכשיר '+nm+' מריץ עכשיו. המכשיר הזה ימתין ויתעדכן כשהוא יסיים, ואז אפשר להריץ.');
+ if(SYS.wt)return;SYS.wait=nm;syUI();
+ SYS.wt=setInterval(async()=>{try{if(syLkBusy(await syLkGet()))return}catch(e){return}
+  clearInterval(SYS.wt);SYS.wt=0;SYS.wait='';await syRun('bg');syUI()},8000)}
+function syDone(){const poll=async()=>{if(optBusy||rfBusy||FCPOOL=='busy'||(typeof FCSC!='undefined'&&FCSC.run))return setTimeout(poll,1500);
+  await syRun('bg');if(!(PF.autoOn&&isHttp()))syRel()};setTimeout(poll,1500)}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!SYC||b.dataset.syok||!SYKIND[b.id])return;
+ if(b.id=='s_au'&&PF.autoOn){setTimeout(()=>{if(!PF.autoOn){SYX.blk='';syRel()}},300);return}
+ e.stopImmediatePropagation();e.preventDefault();const r=await syAcq(SYKIND[b.id]);
+ if(r!==true)return syWait(r);
+ b.dataset.syok=1;b.click();delete b.dataset.syok;if(b.id!='s_au')syDone()},true);
+addEventListener('pagehide',()=>syRel(true));
+setInterval(()=>{syAuto();if(!isHttp())autoStep()},9e4);if(SYC)setTimeout(syAuto,4000);
+/* ===== מחירים: תמיד הגרסה החדשה ביותר. הענן מתעדכן ב-Action; מחשב טוען גם ממנו אם הוא חדש יותר ===== */
+const CLOUDU='https://natiso-pro.github.io/TASE125-SCANNER/';
+function syLoad(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.charset='utf-8';s.onload=()=>{s.remove();ok()};s.onerror=()=>{s.remove();no(Error('x'))};document.head.append(s)})}
+async function syPx(){if(rfBusy||optBusy||SYX.mine||(typeof FCSC!='undefined'&&FCSC.run))return;const old=window.TASE_DATA;
+ try{await syLoad((hosted()?'':CLOUDU)+'data.js?t='+Date.now());const n=window.TASE_DATA;
+  if(n&&n.stocks&&Object.keys(n.stocks).length&&(!old||!old.updated||n.updated>old.updated)){const prev=sel;loadReal(n);if(data[prev]){sel=prev;renderList();draw()}autoStep()}else window.TASE_DATA=old}
+ catch(e){window.TASE_DATA=old}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syPx()});setInterval(syPx,6e5);setTimeout(syPx,3000);
 syncPF();
 if(!isHttp()&&!hosted())$('src').textContent+=' · נפתח מקובץ: לטעינה אוטומטית פתח דרך http://localhost:8765/';
 if(isHttp()&&stale())fullRefresh();
