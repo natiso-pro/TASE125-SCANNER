@@ -216,6 +216,28 @@ def merge_rows(old, new):
     return [m[k] for k in sorted(m)]
 
 
+UNIT_JUMP = 50   # יחס בין שני ימים רצופים שמעליו זו קפיצת יחידות (אגורות/שקלים) ולא תנועת שוק
+
+
+def unit_jump(rows):
+    """True אם בהיסטוריה יש קפיצה של ~פי 100 בין יומיים רצופים (חלק מההיסטוריה נשמר ביחידות שגויות)."""
+    return any(a[1] > 0 and b[1] > 0 and not (1 / UNIT_JUMP < b[1] / a[1] < UNIT_JUMP) for a, b in zip(rows, rows[1:]))
+
+
+def fix_units(rows):
+    """מיישר היסטוריה ליחידות של הקטע האחרון: הקטע הישן מוכפל ב-10^k. מדויק רק אם המחירים הישנים נשמרו בדיוק מספיק."""
+    out = [list(r) for r in rows]
+    for i in range(len(out) - 1, 0, -1):
+        a, b = out[i - 1][1], out[i][1]
+        if a > 0 and b > 0 and not (1 / UNIT_JUMP < b / a < UNIT_JUMP):
+            k = 10 ** round(math.log10(b / a))
+            for r in out[:i]:
+                for j in (1, 3, 4, 5):
+                    if j < len(r) and r[j] is not None:
+                        r[j] = round(r[j] * k, 4)
+    return out
+
+
 def overlap_mismatch(old, new):
     """בודק אם המחירים בחפיפה שונים בהרבה (פיצול מניה / שינוי יחידות)."""
     om = {r[0]: r[1] for r in old}
@@ -350,10 +372,14 @@ def main():
                 need_full = True
             else:
                 rows = merge_rows(rows, new)
+                need_full = unit_jump(rows)   # היסטוריה שנשמרה ביחידות שגויות: מורידים מחדש
         if need_full:
             refetched.append(name)
             try:
                 rows = full_history(sym)
+                if unit_jump(rows):   # Yahoo עצמו לא עקבי: מיישרים ליחידות הנוכחיות
+                    log(f"  קפיצת יחידות בהיסטוריה של {name} ({sym}): מיושר")
+                    rows = fix_units(rows)
                 time.sleep(0.4)
             except Exception as e:  # noqa: BLE001
                 log(f"  כשל בהיסטוריה מלאה: {name} ({sym}): {e}")
