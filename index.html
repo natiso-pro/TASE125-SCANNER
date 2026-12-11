@@ -428,7 +428,7 @@ function mpDraw(D){
 
 /* ===== מנוע תחזית (שבועי, FCH ימי מסחר): מחזור למידה Walk-Forward + יומן תחזיות חי ===== */
 const FCN={base:'קו בסיס (שכיחות עלייה היסטורית)',prev:'המשך הכיוון של אתמול',sig:'האיתות הקיים',logit:'רגרסיה לוגיסטית (9 מדדים)',logit3:'רגרסיה פשוטה (3 מדדים)'};
-const FCM=Object.keys(FCN),FCW=500,FCR=5,FCV=120,FCMARG=.002,FCH=5,FCK='fc:w1';
+const FCM=Object.keys(FCN),FCW=500,FCR=5,FCV=120,FCMARG=.002,FCH=5,FCK='fc:w2';
 const FCWB=.01;
 const FCD={
  base:{t:'קו בסיס',w:'מחזיר תמיד את אחוז השבועות שבהם המניה עלתה ב-500 הימים האחרונים. הוא לא מסתכל על שום מדד.',h:'סופר, בכל חלון אימון, כמה פעמים הסגירה כעבור 5 ימי מסחר הייתה גבוהה מהסגירה בתחילת התקופה, ומחלק במספר המקרים.',g:'הוא המדד להשוואה: אם מודל לא מנצח אותו, הוא לא מוסיף מידע. פשוט מאוד ויציב, ואין בו התאמת יתר.',b:'אינו מבחין בין שבוע טוב לרע. כל שבוע מקבל אותה תחזית, והיא משקפת בעיקר את הדריפט ההיסטורי של המניה.'},
@@ -492,7 +492,7 @@ function fcCompute(rows,opt){opt=opt||{};
   for(let j=0;j<8;j++)fo['x'+j]=idx=>{const f=fcLogit(idx.map(s=>[F[s][1],F[s][3],F[s][5],G[s][j]]),idx.map(s=>Y[s]),lx);return i=>f([F[i][1],F[i][3],F[i][5],G[i][j]])};
   return fo};
  const ML=FCM.concat((FCAP[opt.k]||[]).filter(id=>/^x[0-7]$/.test(id))),fit0=mkFit({});
- const tEnd=n-1-FCH,tStart=tEnd-Math.max(180,Math.min(320,n-1-60-250))+1;
+ const tEnd=n-1-FCH,tStart=tEnd-Math.max(180,Math.min(640,n-1-60-250))+1;
  const walkP=(fo,models,W)=>{const P={};models.forEach(m=>P[m]=new Array(n).fill(null));
   for(let t0=tStart;t0<=tEnd;t0+=FCR){const idx=[];for(let s=Math.max(60,t0-W);s<=t0-FCH;s++)idx.push(s);
    models.forEach(m=>{const f=fo[m](idx);for(let t=t0;t<=Math.min(t0+FCR-1,tEnd);t++)P[m][t]=f(t)})}return P};
@@ -973,7 +973,7 @@ function engTblHtml(){const on=Object.keys(PV2).filter(k=>PV2[k]).map(k=>MN2[k])
  Q=[['השאלה',`האם מניה אחת תסגור בעוד ${FCH} ימי מסחר מעל סגירת היום?`,'אילו מניות יעקפו את חציון המניות בתקופה הבאה?',`אילו ${PNN} מניות לקנות השבוע, או להמתין?`,'באילו מניות האיתות הוא קנייה או מכירה היום?'],
  ['מה בודק','כל מניה בנפרד','כל המניות יחד','כל המניות, ובוחר כלל שבועי','כל מניה בנפרד, לפי כללים קבועים'],
  ['מודל',`${FCM.length} מודלי בסיס ועוד ${Object.keys(FCXI).length} מועמדים, והמוביל נבחר לפי Brier`,'רגרסיה לוגיסטית אחת, ב-3 או 6 מאפיינים','שלושה כללים: דירוג משותף של כל המניות, מנוע של כל מניה, ושילוב ביניהם',`אין למידה. תנאים מדורגים (פעילים עכשיו): ${on}`],
- ['כמה נתונים',`מעט: חלון אימון של ${FCW} ימים, אימון מחדש כל ${FCR} ימים, בחירת מוביל לפי ${FCV} ימים אחרונים`,`הרבה: כל המניות בכל תאריך, אימון מחדש כל ${PR} תקופות על ${PW} תאריכים אחרונים`,'משתמש בשני האחרים','לא מתאמן, רק מחשב מחירים'],
+ ['כמה נתונים',`מעט: חלון אימון של ${FCW} ימים, אימון מחדש כל ${FCR} ימים, בחירת מוביל לפי ${FCV} ימים אחרונים, בדיקה בהליכה קדימה על עד 640 ימי מסחר`,`הרבה: כל המניות בכל תאריך, אימון מחדש כל ${PR} תקופות על ${PW} תאריכים אחרונים`,'משתמש בשני האחרים','לא מתאמן, רק מחשב מחירים'],
  ['הנחה','לכל מניה חוקיות משלה','אותו חוק חל על כולן','הכלל שעבד בשבועות האחרונים ימשיך לעבוד','מגמה ומומנטום ימשיכו, והכללים כוונו ידנית'],
  ['פלט','הסתברות לעלייה והמלצה',`דירוג מניות ורשימת ${PNN} מובילות`,`רשימה שבועית: ${PNN} מניות או מזומן. ההמלצה לקנייה, מכירה או המתנה ניתנת במסך "המלצה שבועית"`,'קנייה, המתנה או מכירה לכל מניה, מדורגות לפי תשואה ב-60 יום'],
  ['אופק',`${FCH} ימים`,'5, 20 ו-60 ימים','שבועי','יומי, והחזקה עד איתות מכירה'],
@@ -1392,7 +1392,7 @@ $('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.datas
 addEventListener('resize',draw);
 window.TASE_DATA&&Object.keys(window.TASE_DATA.stocks).length?loadReal(window.TASE_DATA):loadDemo();
 /* ===== סנכרון בין מכשירים: Gist סודי; המפתח נשמר רק במכשיר הזה ===== */
-const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w1','fc:reg','fc:btn','uni:led','pf1'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
+const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
 const syK=k=>SYU.includes(k)||SYL.includes(k)||k.startsWith('fl:');
 const syLS=Storage.prototype.setItem,syRd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let SYX={mine:null,blk:'',hb:0,ok:0},SYC=syRd('sync:cfg'),SYT=syRd('sync:ts')||{},SYS={st:SYC?'ok':'off',msg:'',pend:false,busy:false,tm:0,wait:'',wt:0};
@@ -1408,7 +1408,7 @@ const syUn=(L,kf)=>{const m=new Map();L.forEach(e=>{if(e==null)return;const k=kf
 function syMg(k,a,b,aNew){
  if(a==null)return b;if(b==null)return a;
  const ks=(x,y)=>[...new Set([...Object.keys(x),...Object.keys(y)])].sort();
- if(k=='fc:w1'){const o={};ks(a,b).forEach(s=>o[s]=syUn([...(a[s]||[]),...(b[s]||[])],e=>e.basedOn).sort((p,q)=>p.basedOn<q.basedOn?-1:1));return o}
+ if(k=='fc:w2'){const o={};ks(a,b).forEach(s=>o[s]=syUn([...(a[s]||[]),...(b[s]||[])],e=>e.basedOn).sort((p,q)=>p.basedOn<q.basedOn?-1:1));return o}
  if(k=='fc:reg'){const o={};ks(a,b).forEach(s=>o[s]=syUn([...(a[s]||[]),...(b[s]||[])],e=>JSON.stringify(e)).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:JSON.stringify(p)<JSON.stringify(q)?-1:1).slice(-40));return o}
  if(k=='fc:btn'){const o={};ks(a,b).forEach(s=>o[s]=[...new Set([...(a[s]||[]),...(b[s]||[])])].sort());return o}
  if(k=='uni:led')return syUn([...a,...b],e=>e.d).sort((p,q)=>p.d<q.d?-1:1);
@@ -1454,7 +1454,7 @@ async function syRun(mode){
   syWr('sync:ts',JSON.stringify(SYT));SYC.last=Date.now();SYC.dev=R.dev;syWr('sync:cfg',JSON.stringify(SYC));
   SYS.st='ok';SYS.msg=chL?'מוזג: נוספו '+addL+' רשומות למכשיר הזה'+(addR?' ו-'+addR+' למכשיר השני':'')+(fromR?', עודכנו '+fromR+' הגדרות':'')+'. לא נמחקה אף רשומה.':'הכול מעודכן.';
   if(chL){/* מצב האפליקציה נטען בהפעלה, לכן צריך טעינה מחדש כדי שהשינויים יופיעו */
-   if(isHttp()){const p=localStorage.getItem('pf1'),f=localStorage.getItem('fc:w1');await Promise.all([p&&fetch('/portfolio',{method:'POST',body:p}),f&&fetch('/forecast',{method:'POST',body:f})].filter(Boolean)).catch(()=>{})}
+   if(isHttp()){const p=localStorage.getItem('pf1'),f=localStorage.getItem('fc:w2');await Promise.all([p&&fetch('/portfolio',{method:'POST',body:p}),f&&fetch('/forecast',{method:'POST',body:f})].filter(Boolean)).catch(()=>{})}
    const lr=+sessionStorage.getItem('sync:rl')||0;if(mode!='bg'&&Date.now()-lr>6e4){try{sessionStorage.setItem('sync:rl',Date.now())}catch(e){}SYS.busy=false;return location.reload()}SYS.pend=true}}
  catch(e){SYS.st='er';SYS.msg=e.message=='auth'?'המפתח בוטל או פג תוקף. צור מפתח חדש, נתק והתחבר מחדש.':'לא ניתן להגיע ל-GitHub. השינויים נשמרים במכשיר ויישלחו כשהחיבור יחזור.'}
  SYS.busy=false;syUI()}
