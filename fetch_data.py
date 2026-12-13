@@ -29,7 +29,7 @@ import requests
 import yfinance as yf
 
 IL = ZoneInfo("Asia/Jerusalem")
-HISTORY_YEARS = 5            # היסטוריה מינימלית בפעם הראשונה
+HISTORY_YEARS = 10           # היסטוריה מינימלית בפעם הראשונה
 OVERLAP_DAYS = 7             # חפיפה בכל משיכה אינקרמנטלית (לתיקון נתונים שהתעדכנו)
 SPLIT_TOLERANCE = 0.02       # פער מחיר בחפיפה שמעבר לו נטען מחדש את כל ההיסטוריה של המניה
 FUND_EVERY_HOURS = 20        # כל כמה שעות מרעננים P/E ודוחות
@@ -159,10 +159,10 @@ def clean_rows(df, factor):
 
 
 def fetch_index(old):
-    """מדד ת"א-125 האמיתי (^TA125.TA): סגירות יומיות ל-5 שנים. אם המשיכה נכשלת נשארים עם הקודם."""
+    """מדד ת"א-125 האמיתי (^TA125.TA): סגירות יומיות ל-10 שנים. אם המשיכה נכשלת נשארים עם הקודם."""
     try:
         import yfinance as yf
-        df = retry(lambda: yf.Ticker("^TA125.TA").history(period="5y", interval="1d", auto_adjust=False, actions=False))
+        df = retry(lambda: yf.Ticker("^TA125.TA").history(period="10y", interval="1d", auto_adjust=False, actions=False))
         rows = [[i.strftime("%Y-%m-%d"), round(float(c), 2)] for i, c in zip(df.index, df["Close"]) if c == c]
         if len(rows) > 200:
             return {"sym": "^TA125.TA", "rows": rows}
@@ -359,7 +359,7 @@ def main():
         p = prev.get(name) or {}
         rows = p.get("rows") or []
         has_ohlc = any(len(r) >= 6 for r in rows[-30:])
-        need_full = not rows or p.get("sym") != sym or (not has_ohlc and not p.get("noOhlc"))
+        need_full = not rows or p.get("sym") != sym or (not has_ohlc and not p.get("noOhlc")) or p.get("hy", 0) < HISTORY_YEARS   # hy = עומק ההיסטוריה שכבר הורדה
         if not need_full:
             df = got.get(sym)
             if df is None:
@@ -380,13 +380,16 @@ def main():
                 if unit_jump(rows):   # Yahoo עצמו לא עקבי: מיישרים ליחידות הנוכחיות
                     log(f"  קפיצת יחידות בהיסטוריה של {name} ({sym}): מיושר")
                     rows = fix_units(rows)
+                big = [r[0] for a, r in zip(rows, rows[1:]) if a[1] > 0 and abs(r[1] / a[1] - 1) > .35]
+                if big:   # פיצול / איחוד מניה אפשרי: האפליקציה מסננת תקופות כאלה, כאן רק מתעדים
+                    log(f"  קפיצה יומית מעל 35% ב-{name}: {', '.join(big[:4])}")
                 time.sleep(0.4)
             except Exception as e:  # noqa: BLE001
                 log(f"  כשל בהיסטוריה מלאה: {name} ({sym}): {e}")
                 failed.append(name)
                 stocks[name] = p if p else {"sym": sym, "pe": None, "fin": {"q": [], "a": []}, "rows": []}
                 continue
-        stocks[name] = {"sym": sym, "pe": p.get("pe"), "fin": p.get("fin") or {"q": [], "a": []}, "rows": rows}
+        stocks[name] = {"sym": sym, "pe": p.get("pe"), "fin": p.get("fin") or {"q": [], "a": []}, "rows": rows, "hy": HISTORY_YEARS if need_full else p.get("hy", 0)}
         if rows and not any(len(r) >= 6 for r in rows[-30:]):
             stocks[name]["noOhlc"] = True   # Yahoo לא נותן פתיחה/גבוה/נמוך למניה הזו: לא מנסים שוב בכל ריצה
 
