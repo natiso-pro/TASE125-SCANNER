@@ -172,7 +172,11 @@ function loadDemo(){const N=['טבע','נייס','בנק לאומי','בנק ה�
 /* תיקון יחידות: קפיצה של פי ~100 ביום אחד = היסטוריה שנשמרה באגורות/שקלים בטעות; מכפילים את מה שלפני הקפיצה */
 function fixUnits(R){const o=R.map(r=>r.slice());for(let i=o.length-1;i>0;i--){const q=o[i][1]/o[i-1][1];if(q>50&&q<200||q<1/50&&q>1/200){const f=Math.round(q);for(let j=0;j<i;j++)for(const x of[1,3,4,5])if(o[j][x]!=null)o[j][x]=+(o[j][x]*(q>1?f:1/f)).toFixed(4)}}return o}
 let IDXR=null;function idxAt(t){const a=IDXR;let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=lo+hi>>1;if(a[m][0]<=t){r=m;lo=m+1}else hi=m-1}return r<0?null:a[r][1]}
-function loadReal(D){real=true;IDXR=D.index&&D.index.rows&&D.index.rows.length>200?D.index.rows.map(r=>{const q=r[0].split('-');return[+new Date(+q[0],+q[1]-1,+q[2]),r[1]]}):null;FX=D.fx>0?+D.fx:null;data={};for(const k in D.stocks){const q=D.stocks[k];if(q.rows.length<30)continue;data[k]={sym:q.sym,pe:q.pe,fin:q.fin,rows:fixUnits(q.rows).map(r=>{const t=r[0].split('-');return{d:new Date(+t[0],+t[1]-1,+t[2]),c:r[1],v:r[2],o:r[3],h:r[4],l:r[5]}})}}$('src').textContent='נתונים אמיתיים · עודכן '+D.updated.replace('T',' ').slice(0,16);init();setTimeout(peCheck,0);setTimeout(()=>{flSync().then(fcAuto)},3000);setTimeout(()=>{let d='';try{d=localStorage.getItem('fc:scan')||''}catch(e){}if(d!=isoD(new Date()))fcScan(true)},9000)}
+let DREP=[];
+function repairRows(R,k){const o=fixUnits(R),x=[];if(o.length&&o[0][1]!==R[0][1])DREP.push({k,t:'יחידות (אגורות/שקלים)'});
+ for(let i=0;i<o.length;i++){const p=x.length?x[x.length-1][1]:0,c=o[i][1],n=o[i+1]?o[i+1][1]:0;
+  if(p>0&&c>0&&n>0&&(c/p<.5||c/p>2)&&n/p>.8&&n/p<1.25){DREP.push({k,t:'מחיר חריג בשורה אחת',d:o[i][0]});continue}x.push(o[i])}return x}
+function loadReal(D){real=true;DREP=[];IDXR=D.index&&D.index.rows&&D.index.rows.length>200?D.index.rows.map(r=>{const q=r[0].split('-');return[+new Date(+q[0],+q[1]-1,+q[2]),r[1]]}):null;FX=D.fx>0?+D.fx:null;data={};for(const k in D.stocks){const q=D.stocks[k];if(q.rows.length<30)continue;data[k]={sym:q.sym,pe:q.pe,fin:q.fin,rows:repairRows(q.rows,k).map(r=>{const t=r[0].split('-');return{d:new Date(+t[0],+t[1]-1,+t[2]),c:r[1],v:r[2],o:r[3],h:r[4],l:r[5]}})}}$('src').textContent='נתונים אמיתיים · עודכן '+D.updated.replace('T',' ').slice(0,16)+(DREP.length?' · תוקנו '+DREP.length+' בעיות בנתונים':'');if(DREP.length)console.warn('תיקוני נתונים',JSON.stringify(DREP));init();setTimeout(peCheck,0);setTimeout(()=>{flSync().then(fcAuto)},3000);setTimeout(()=>{let d='';try{d=localStorage.getItem('fc:scan')||''}catch(e){}if(d!=isoD(new Date()))fcScan(true)},9000)}
 function init(){mkv++;for(const k in data)data[k].a=null;sel=Object.keys(data)[0];buildCtl();renderList();draw()}
 function A(k){const s=data[k];return s.a||(s.a=analyze(s.rows))}
 function buildCtl(){
@@ -606,15 +610,15 @@ function fcScanHtml(){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%';
  <p class="sub">מוצגות 15 המניות עם ה-t הגבוה ביותר. נסרק ${FCSC.at?FCSC.at.toLocaleString('he-IL'):''}.</p><div class="bar"><button id="fc_scan">סרוק מחדש</button></div>`}
 /* מודל משותף לכל המניות: יעד יחסי (עקפה את חציון המניות באותו שבוע) ובדיקת "N המובילות" מול ממוצע כל המניות */
 let PLIQ=(()=>{try{return+localStorage.getItem('fc:liq')||5e6}catch(e){return 5e6}})();const PNN=10,PW=250,PR=20;let FCPOOL=null;
-function fcPool(H,E){let ND=0,NN=0,NC=0;
+function fcPool(H,E,M){let ND=0,NN=0,NC=0;/* M=1: מאפיין רביעי, מומנטום 6-1 חודשים (רק למנוע האחוד) */
  const S=[];Object.keys(data).forEach(k=>{const rows=fcRows(k);if(rows.length<320)return;const F=fcFeat(rows),c=rows.map(r=>r.c),m=new Map();
   const tv=rows.map((r,i)=>{let q=0,n=0;for(let j=Math.max(0,i-59);j<=i;j++){q+=rows[j].c*(rows[j].v||0);n++}return q/n}),bd=c.map((v,i)=>!(v>0)||(i>0&&Math.abs(v/c[i-1]-1)>.35)?1:0);/* קפיצה >35% ביום = כנראה פיצול/נתון שגוי */
-   for(let i=E?120:60;i<rows.length;i++){let g=0;for(let j=i-(E?120:5);j<=Math.min(rows.length-1,i+1+H);j++)g|=bd[j];if(g||tv[i]<PLIQ){if(g)ND++;continue}m.set(isoD(rows[i].d),{x:E?[F[i][1],F[i][3],F[i][5],c[i]/c[i-60]-1,c[i]/c[i-120]-1,c[i]/Math.max(...c.slice(i-119,i+1))-1]:[F[i][1],F[i][3],F[i][5]],r:i+1+H<rows.length?c[i+1+H]/c[i+1]-1:null})}if(m.size)S.push({k,m})});
+   for(let i=E?120:M?126:60;i<rows.length;i++){let g=0;for(let j=i-(E?120:5);j<=Math.min(rows.length-1,i+1+H);j++)g|=bd[j];if(g||tv[i]<PLIQ){if(g)ND++;continue}m.set(isoD(rows[i].d),{x:E?[F[i][1],F[i][3],F[i][5],c[i]/c[i-60]-1,c[i]/c[i-120]-1,c[i]/Math.max(...c.slice(i-119,i+1))-1]:M?[F[i][1],F[i][3],F[i][5],c[i-21]/c[i-126]-1]:[F[i][1],F[i][3],F[i][5]],r:i+1+H<rows.length?c[i+1+H]/c[i+1]-1:null})}if(m.size)S.push({k,m})});
  if(S.length<40)return{err:'נדרשות לפחות 40 מניות עם היסטוריה של כ-320 ימים (נמצאו '+S.length+'). נסה להוריד את סף הנזילות.'};
  const ds=new Set();S.forEach(s=>s.m.forEach((_,d)=>ds.add(d)));const D=[...ds].sort(),X=[],UM=[];
  D.forEach(d=>{const a=[];S.forEach(s=>{const v=s.m.get(d);if(v)a.push({k:s.k,x:v.x,r:v.r,z:[]})});
   if(a.length<40){X.push(null);UM.push(null);return}NN+=a.length;NC++;
-  for(let j=0;j<(E?6:3);j++){let mu=0,sd=0;a.forEach(e=>mu+=e.x[j]);mu/=a.length;a.forEach(e=>sd+=(e.x[j]-mu)**2);sd=Math.sqrt(sd/a.length)||1;a.forEach(e=>e.z[j]=(e.x[j]-mu)/sd)}
+  for(let j=0;j<(E?6:M?4:3);j++){let mu=0,sd=0;a.forEach(e=>mu+=e.x[j]);mu/=a.length;a.forEach(e=>sd+=(e.x[j]-mu)**2);sd=Math.sqrt(sd/a.length)||1;a.forEach(e=>e.z[j]=(e.x[j]-mu)/sd)}
   const rs=a.filter(e=>e.r!=null).map(e=>e.r).sort((p,q)=>p-q),med=rs.length>=40?rs[rs.length>>1]:null;
   a.forEach(e=>e.y=e.r!=null&&med!=null?(e.r>med?1:0):null);X.push(a);UM.push(rs.length?rs.reduce((p,q)=>p+q,0)/rs.length:null)});
  const nD=D.length,fitAt=t=>{const Xs=[],ys=[];for(let q=Math.max(0,t-PW-H);q<=t-H;q++){if(!X[q])continue;X[q].forEach(e=>{if(e.y!=null){Xs.push(e.z);ys.push(e.y)}})}return Xs.length>500?fcLogit(Xs,ys,.3):null};
@@ -886,7 +890,7 @@ function tab2(k){T2=k;$('vb2').innerHTML='';tabs('t2',[['str','מסחר לפי �
 function tab3(k){T3=k;$('vb3').innerHTML='';tabs('t3',[['auto','מסחר אוטומטי (איתותים)'],['cmpx','השוואת סימולציות'],['eng','סימולציית מנוע'],['tax','אומדן מס']],k,tab3);if(k=='cmpx')openCmpX();else if(k=='tax')openPF(null,'tax');else if(k=='eng')openEng();else{STRM='sim';openStr()}}
 let UNI=null,UNIP=0,UNIL=(()=>{try{return JSON.parse(localStorage.getItem('uni:led')||'[]')}catch(e){return[]}})();
 const UNN=['דירוג משותף','מנוע לכל מניה','שילוב (דירוג משותף + מנוע)'];
-/* מנוע אחוד: בכל שבוע שלושה כללי בחירה של ${PNN} מניות (דירוג משותף / מנוע לכל מניה / שילוב דירוגים), ומנגנון בחירה לפי 26 השבועות האחרונים בוחר ביניהם או ממתין. shortcut: אופק 5 ימים בלבד, 3 מאפיינים, בלי עלות מעבר בין כללים */
+/* מנוע אחוד: בכל שבוע שלושה כללי בחירה של ${PNN} מניות (דירוג משותף / מנוע לכל מניה / שילוב דירוגים), ומנגנון בחירה לפי 26 השבועות האחרונים בוחר ביניהם או ממתין. shortcut: אופק 5 ימים בלבד, 4 מאפיינים (מומנטום 6-1 נבדק רק באופק 5), בלי עלות מעבר בין כללים */
 function fcUniEngine(cb){const keys=Object.keys(data);let i=0;const EP={};UNIP=0;
  const step=()=>{const t0=Date.now();while(i<keys.length&&(Date.now()-t0<40||i==0)){const k=keys[i++];try{const g=fcGet(k).res;if(g&&g!='x'&&g.bt){const rows=fcRows(k),B=g.bt,m=new Map();for(let j=0;j<B.CP.length;j++){const r=rows[B.ef+j];if(r)m.set(isoD(r.d),{p:B.CP[j],e:B.EG[j]})}EP[k]={m,nx:g.next.p,t:g.champ.tstat}}}catch(e){}}
   UNIP=i/keys.length;if(cb.prog)cb.prog(UNIP);if(i<keys.length)setTimeout(step,0);else cb.done(EP)};setTimeout(step,0)}
@@ -903,7 +907,7 @@ function fcUniBuild(R0,EP,P){const fee=P.fee/100,cap=P.cap,Ws=[];
  const dt=d=>{const q=d.split('-');return new Date(+q[0],+q[1]-1,+q[2])},ds=[Ws[MWIN].w.d].concat(Ws.slice(MWIN).map(x=>x.w.de)).map(dt);let c=cap;const cv=mkCv(ds,[cap].concat(pnM.map(x=>c+=x)),P);
  let ixP=null,ixDD=null;if(cv&&!cv.x.some(v=>v==null)){ixP=cv.x[cv.x.length-1]-cap;let q=-1e18,dd=0;cv.x.forEach(v=>{q=Math.max(q,v);dd=Math.max(dd,q-v)});ixDD=dd/cap}
  const eng={};Object.keys(EP).forEach(k=>eng[k]={p:EP[k].nx,e:EP[k].t});const curL=fcUniPick(R0.curAll,eng,PNN);
- return{n,M,Cx,cnt:[0,1,2,-1].map(j=>pk.filter(x=>x==j).length),cv,ixP,ixDD,stab:[tot(20),tot(32)],cand,list:cand>=0?curL[cand]:[],all:curL,last:R0.last,from:ds[0],to:ds[ds.length-1],price:null}}
+ return{Ws,pnM,n,M,Cx,cnt:[0,1,2,-1].map(j=>pk.filter(x=>x==j).length),cv,ixP,ixDD,stab:[tot(20),tot(32)],cand,list:cand>=0?curL[cand]:[],all:curL,last:R0.last,from:ds[0],to:ds[ds.length-1],price:null}}
 function fcUniLedger(U){if(!U.last)return;const k=U.last;if(UNIL.some(e=>e.d==k))return;const px={};U.list.forEach(n=>{const r=data[n]&&data[n].rows;if(r&&r.length)px[n]=r[r.length-1].c});UNIL.push({d:k,c:U.cand>=0?UNN[U.cand]:null,n:U.list,px});try{localStorage.setItem('uni:led',JSON.stringify(UNIL))}catch(e){}}
 function fcUniLedgerHtml(){if(!UNIL.length)return'';const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';let cum=0;
  const rows=UNIL.map(e=>{let r=null;if(e.c==null)r=0;else{const v=e.n.map(n=>{const rr=data[n]&&data[n].rows;if(!rr)return null;const i=rr.findIndex(x=>isoD(x.d)==e.d);return i>=0&&i+FCH<rr.length?rr[i+FCH].c/rr[i].c-1:null}).filter(x=>x!=null);if(v.length==e.n.length&&v.length)r=v.reduce((a,x)=>a+x,0)/v.length}
@@ -919,13 +923,32 @@ function uniHTML(U,P){const pc=v=>v==null?'–':(v*100).toFixed(1)+'%',m=v=>(v>=
  <p class="${U.M.total>0&&(U.ixP==null||U.M.total>U.ixP)?'up':'dn'} b">${v.join(', ')}.</p>
  <p class="sub">תקופה: ${isoD(U.from)} עד ${isoD(U.to)} (${U.n} שבועות). בחירה: דירוג משותף ${U.cnt[0]} · מנוע לכל מניה ${U.cnt[1]} · שילוב ${U.cnt[2]} · מזומן ${U.cnt[3]}. חלון 20 / 32 שבועות: ${m(U.stab[0])} / ${m(U.stab[1])}${U.stab.some(x=>Math.sign(x)!=Math.sign(U.M.total))?' <b class="dn">(סימן שונה: הבחירה לא יציבה)</b>':''}.</p>
  ${engChart(U,'u_','שווי התיק: מנוע אחוד מול השקעה במדד')}`}
-function runUni(cap,fee,prog,cb){fcUniEngine({prog,done:EP=>{let U=null,er='אין מספיק היסטוריה משותפת (נדרשים כ-35 שבועות שבהם גם המנוע וגם הדירוג זמינים).';try{const R0=fcPool(5,0);if(R0.err)er=R0.err;else{U=fcUniBuild(R0,EP,{cap,fee});if(U){U.R0=R0;U.EP=EP}}}catch(e){er='שגיאה בחישוב'}
+function runUni(cap,fee,prog,cb){fcUniEngine({prog,done:EP=>{let U=null,er='אין מספיק היסטוריה משותפת (נדרשים כ-35 שבועות שבהם גם המנוע וגם הדירוג זמינים).';try{const R0=fcPool(5,0,1);if(R0.err)er=R0.err;else{U=fcUniBuild(R0,EP,{cap,fee});if(U){U.R0=R0;U.EP=EP}}}catch(e){er='שגיאה בחישוב'}
   if(U){UNI=U;fcUniLedger(U)}cb(U,er)}})}
 function cmpBasis(cap,fee){let last=0,n=0;for(const k in data){n++;const r=data[k].rows;if(r&&r.length)last=Math.max(last,+r[r.length-1].d)}const st=PF.str||DEF;
  return{sig:JSON.stringify([n,last,st,cap,fee,PLIQ,PV2,2]),txt:`בסיס ההשוואה: נתונים עד ${isoD(new Date(last))} · ${n} מניות · כללי המסחר לפי איתותים: פוזיציה ${st.pos}%, עד ${st.max} מניות, סטופ ${st.stop}%, מימוש ${st.take||'ללא'}, צינון ${st.cool}, החזקה מינימלית ${st.hold} · סף נזילות ${PLIQ/1e6} מיליון ₪ · תנאי איתות: ${Object.keys(PV2).filter(k=>PV2[k]).map(k=>MN2[k]).join(', ')}. אם התוצאה שונה ממכשיר אחר, השווה את השורה הזו.`}}
 let CMPX=(()=>{try{return JSON.parse(localStorage.getItem('cmpx:last'))}catch(e){return null}})();
+let CMPU=null;
+function mcRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mcQ(a,f){a=a.slice().sort((x,y)=>x-y);return a[Math.floor(f*(a.length-1))]}
+function mcBoot(p,cap){const n=p.length,t=[],d=[];for(let b=0;b<10000;b++){let pk=cap,m=0,s=0;for(let i=0;i<n;i++){s+=p[Math.floor(Math.random()*n)];const e=cap+s;if(e>pk)pk=e;m=Math.max(m,(pk-e)/pk)}t.push(s/cap*100);d.push(m*100)}
+ return{lo:mcQ(t,.05),md:mcQ(t,.5),hi:mcQ(t,.95),pl:t.filter(x=>x<0).length/t.length*100,d5:mcQ(d,.5),d95:mcQ(d,.95)}}
+function mcRandEng(U,cap,fee){const tot=[],R=mcRng(7);for(let b=0;b<1000;b++){let prev=new Set(),s=0;for(let t=MWIN;t<U.Ws.length;t++){const sc=U.Ws[t].w.sc,n=Math.min(PNN,sc.length),ix=sc.map((_,i)=>i);
+  for(let i=0;i<n;i++){const j=i+Math.floor(R()*(ix.length-i));const q=ix[i];ix[i]=ix[j];ix[j]=q}
+  const nm=new Set();let r=0;for(let i=0;i<n;i++){const e=sc[ix[i]];nm.add(e.k);r+=e.r}let ov=0;nm.forEach(k=>{if(prev.has(k))ov++});s+=cap*(r/n-(1-ov/n)*2*fee/100);prev=nm}tot.push(s)}return tot}
+function mcRun(){const Z=CMPU,out=$('x_mcr');if(!Z){out.innerHTML='<p class="sub">הרץ קודם את ההשוואה.</p>';return}
+ const{U,pn,cap,fee}=Z,st=PF.str||DEF,t0=+U.from;out.innerHTML='<p class="sub">מחשב סיכון ואמינות…</p>';
+ setTimeout(()=>{const pI=U.cv.x.slice(1).map((v,i)=>v-U.cv.x[i]),E=mcBoot(U.pnM,cap),S=mcBoot(pn,cap),I=mcBoot(pI,cap),te=mcRandEng(U,cap,fee),ae=U.pnM.reduce((a,b)=>a+b,0),pe=te.filter(v=>v<ae).length/te.length*100,
+  cnt={b:0,e:0},B0=backtest(st,{t0,cnt}),mk=buildMkt(),fin=[],NS=200;if(!B0){out.innerHTML='<p class="sub">אין מספיק היסטוריה לבדיקת האיתותים.</p>';return}
+  const q=cnt.b/cnt.e;let i=0;
+  const step=()=>{for(let k=0;k<5&&i<NS;k++,i++){const B=backtest(st,{t0,rq:q,rng:mcRng(i+1),mk,});if(B)fin.push(B.final)}
+   if(i<NS){out.innerHTML='<p class="sub">מחשב אמינות לאיתותים… '+Math.round(i/NS*100)+'%</p>';setTimeout(step,0);return}
+   const ps=fin.filter(v=>v<B0.final).length/fin.length*100,lb=p=>'אחוזון '+p.toFixed(1)+': '+(p>=95?'יתרון מובהק':p>=90?'יתרון לא מובהק':'אין יתרון מוכח'),f=v=>(v>=0?'+':'')+v.toFixed(0)+'%',
+    row=(l,X,rel)=>`<tr><td>${l}</td><td class="num">${f(X.lo)} עד ${f(X.hi)} (חציון ${f(X.md)})</td><td class="num">${X.pl.toFixed(1)}%</td><td class="num">${X.d5.toFixed(1)}% / ${X.d95.toFixed(1)}%</td><td class="num">${rel}</td></tr>`;
+   out.innerHTML=`<h3>סיכון ואמינות (מונטה קרלו)</h3><div class="tbl"><table><thead><tr><th></th><th>טווח רווח 90%</th><th>סיכוי להפסיד</th><th>ירידה מקס׳: חציון / אחוזון 95</th><th>אמינות מול אקראי</th></tr></thead><tbody>${row('מנוע אחוד',E,lb(pe))}${row('מסחר לפי איתותים',S,lb(ps))}${row('החזקת מדד',I,'לא רלוונטי (אין בחירה)')}</tbody></table></div>
+   <p class="sub">סיכון: דגימה חוזרת של השבועות (10,000 הגרלות), בהנחה שהשבועות בלתי תלויים. אמינות: המנוע האחוד מול 1,000 הגרלות של ${PNN} מניות אקראיות בכל שבוע; האיתותים מול ${NS} ריצות עם אותם כללי יציאה וכניסות אקראיות באותו קצב. תקופה: ${isoD(U.from)} עד ${isoD(U.to)} (${U.n} שבועות). בתקופות ארוכות יותר המנוע האחוד יצא פחות חיובי, והנתונים כוללים הטיית הישרדות. הירידה כאן מחושבת על הסדרה השבועית ולכן שונה מעט מעמודת Drawdown.</p>`;if(CMPX){CMPX.html=$('x_res').innerHTML;try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}}};step()},30)}
 function openCmpX(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
- openD(`<h2>השוואת סימולציות</h2>${demoNote()}<p class="sub">אותה תקופה, אותו הון התחלתי: (1) המסחר האוטומטי לפי האיתותים הרגילים של האפליקציה, עם הכללים שהגדרת בטאב "מסחר אוטומטי", (2) ההמלצות השבועיות של המנוע האחוד, ו-(3) החזקת מדד ת"א-125. מנוע התחזית פועל על מניה אחת בכל פעם ולכן נבדק בטאב "סימולציית מנוע". ההשוואה היא על רווח אחרי עמלות ומס.</p>
+ openD(`<h2>השוואת סימולציות</h2>${demoNote()}<p class="sub">אותה תקופה, אותו הון התחלתי: (1) המסחר האוטומטי לפי האיתותים הרגילים של האפליקציה, עם הכללים שהגדרת בטאב "מסחר אוטומטי", (2) ההמלצות השבועיות של המנוע האחוד, ו-(3) החזקת מדד ת"א-125. מנוע התחזית פועל על מניה אחת בכל פעם ולכן נבדק בטאב "סימולציית מנוע". ההשוואה היא על רווח אחרי עמלות ומס. ההרצה כוללת גם סיכון ואמינות (מונטה קרלו): טווח רווח, סיכוי להפסיד ובדיקה מול בחירה אקראית. זה מוסיף כחצי דקה.</p>
  <div>${fld('x_cap','הון התחלתי (₪)',P.cap)}${fld('x_fee','עמלת המנוע האחוד % לכל כיוון',P.fee)}</div><p class="sub">עמלת המסחר לפי איתותים נקבעת בהגדרות המסחר האוטומטי (${(FEE*100).toFixed(2)}% לכל כיוון).</p><div class="bar"><button id="x_run" class="on">הרץ השוואה</button></div><div id="x_res"></div>`);
  $('x_run').onclick=()=>{const cap=parseFloat($('x_cap').value),fee=parseFloat($('x_fee').value);if(!(cap>0)||!(fee>=0)){$('x_res').innerHTML='<p class="dn">ערכים לא תקינים.</p>';return}
   BTP=Object.assign({},BTP,{cap,fee});$('x_res').innerHTML='<p class="sub" id="x_pg">מריץ את המנוע האחוד… 0%</p>';
@@ -945,17 +968,29 @@ function openCmpX(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id=
    <p class="sub">תקופה: ${isoD(U.from)} עד ${isoD(U.to)}. הבדיקה של האיתותים היא על ההיסטוריה עם הכללים כפי שהוגדרו, וייתכן שהם כוונו לפי אותה תקופה (התאמה לעבר). המנוע האחוד בוחר כלל בכל שבוע רק לפי נתונים שהיו ידועים אז. לכן יתרון של האיתותים כאן אינו הוכחה, והבדיקה האמינה יותר היא היומן החי של המנוע האחוד והסימולציה החיה של המסחר האוטומטי.</p>
    <p class="sub">${cmpBasis(cap,fee).txt}</p>
    ${engChart(V,'x_','CASHFLOW: שווי התיק בכל סימולציה מול השקעה במדד ת"א-125')}`;engCvBind(V,'x_');
-   CMPX={cap,fee,html:$('x_res').innerHTML,cv:V.cv,sig:cmpBasis(cap,fee).sig};try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}})}
+   CMPX={cap,fee,html:$('x_res').innerHTML,cv:V.cv,sig:cmpBasis(cap,fee).sig};try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}CMPU={U,pn,cap,fee};$('x_res').insertAdjacentHTML('beforeend','<div id="x_mcr"></div>');mcRun()})}
  if(CMPX&&CMPX.cv&&CMPX.html&&CMPX.sig==cmpBasis(CMPX.cap,CMPX.fee).sig){$('x_cap').value=CMPX.cap;$('x_fee').value=CMPX.fee;$('x_res').innerHTML=CMPX.html;engCvBind({cv:CMPX.cv},'x_')}}
 function openUni(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
- openD(`<h2>מנוע אחוד: כל המניות, המלצה שבועית אחת</h2>${demoNote()}<p class="sub">המנוע בוחן את כל המניות ומפיק בכל שבוע המלצה אחת: אילו ${PNN} מניות לקנות, או להמתין. הוא משלב את הדירוג המשותף (למעלה מ-100 מניות במודל אחד) עם המנוע של כל מניה לחוד, ובוחר כל שבוע את הכלל שהוכיח את עצמו ב-${MWIN} השבועות האחרונים, אחרת ממתין. המטרה היא רווח אחרי עמלות ומס. הבדיקה ההיסטורית והיומן החי מראים אם זה באמת עובד.</p>
- <div>${fld('u_cap','הון התחלתי (₪)',P.cap)}${fld('u_fee','עמלה % לכל כיוון',P.fee)}</div><div class="bar"><button id="u_run" class="on">הרץ מנוע אחוד</button></div><div id="u_res">${UNIL.length?fcUniLedgerHtml():''}</div>`);
+ openD(`<h2>מנוע אחוד: כל המניות, המלצה שבועית אחת</h2>${demoNote()}<p class="sub">המנוע בוחן את כל המניות ומפיק בכל שבוע המלצה אחת: אילו ${PNN} מניות לקנות, או להמתין. הוא משלב את הדירוג המשותף (למעלה מ-100 מניות במודל אחד, בארבעה מאפיינים: תשואת 5 ימים, מרחק מ-MA20, RSI ומומנטום 6–1 חודשים) עם המנוע של כל מניה לחוד, ובוחר כל שבוע את הכלל שהוכיח את עצמו ב-${MWIN} השבועות האחרונים, אחרת ממתין. המטרה היא רווח אחרי עמלות ומס. הבדיקה ההיסטורית והיומן החי מראים אם זה באמת עובד. כפתור ההשוואה מריץ את המנוע פעמיים על אותם נתונים, בלי מומנטום (3 מאפיינים) ועם מומנטום (4 מאפיינים), ומציג טבלה. הוא לא רושם ביומן ולא משנה את התוצאה השמורה.</p>
+ <div>${fld('u_cap','הון התחלתי (₪)',P.cap)}${fld('u_fee','עמלה % לכל כיוון',P.fee)}</div><div class="bar"><button id="u_run" class="on">הרץ מנוע אחוד</button><button id="u_cmp">השווה: בלי מומנטום מול עם מומנטום</button></div><div id="u_res">${UNIL.length?fcUniLedgerHtml():''}</div>`);
  if(UNI){$('u_res').innerHTML=uniHTML(UNI,BTP)+fcUniLedgerHtml();engCvBind(UNI,'u_')}
  $('u_run').onclick=()=>{const cap=parseFloat($('u_cap').value),fee=parseFloat($('u_fee').value);if(!(cap>0)||!(fee>=0)){$('u_res').innerHTML='<p class="dn">ערכים לא תקינים.</p>';return}
   BTP=Object.assign({},BTP,{cap,fee});$('u_res').innerHTML='<p class="sub" id="u_pg">מריץ את המנוע על כל המניות… 0%</p>';
   runUni(cap,fee,q=>{const e=$('u_pg');if(e)e.textContent='מריץ את המנוע על כל המניות… '+Math.round(q*100)+'%'},(U,er)=>{
    if(!U){$('u_res').innerHTML='<p class="sub">'+er+'</p>';return}
-   $('u_res').innerHTML=uniHTML(U,{cap,fee})+fcUniLedgerHtml();engCvBind(U,'u_')})}}
+   $('u_res').innerHTML=uniHTML(U,{cap,fee})+fcUniLedgerHtml();engCvBind(U,'u_')})}
+ $('u_cmp').onclick=()=>{const cap=parseFloat($('u_cap').value),fee=parseFloat($('u_fee').value);if(!(cap>0)||!(fee>=0)){$('u_res').innerHTML='<p class="dn">ערכים לא תקינים.</p>';return}
+  BTP=Object.assign({},BTP,{cap,fee});$('u_res').innerHTML='<p class="sub" id="u_pg">מריץ את ההשוואה… 0%</p>';
+  fcUniEngine({prog:q=>{const e=$('u_pg');if(e)e.textContent='מריץ את ההשוואה… '+Math.round(q*100)+'%'},done:EP=>{
+   const A=[0,1].map(k=>{try{const R=fcPool(5,0,k);return R.err?null:fcUniBuild(R,EP,{cap,fee})}catch(e){return null}});
+   if(!A[0]||!A[1]){$('u_res').innerHTML='<p class="sub">אין מספיק היסטוריה משותפת להשוואה.</p>';return}
+   const m=v=>(v>=0?'+':'')+Math.round(v).toLocaleString('he-IL')+' ₪',pc=v=>v==null?'–':(v*100).toFixed(1)+'%',sh=v=>v==null?'–':v.toFixed(2),
+    r=(l,a,b,f,g)=>{const d=a==null||b==null?null:b-a;return`<tr><td>${l}</td><td class="num">${f(a)}</td><td class="num">${f(b)}</td><td class="num ${d>=0?'up':'dn'}">${d==null?'–':g(d)}</td></tr>`},
+    X=[['מנוע אחוד',A[0].M,A[1].M]].concat(UNN.map((n,i)=>[n+' (כלל קבוע)',A[0].Cx[i],A[1].Cx[i]])),
+    pp=U=>isoD(U.from)+' עד '+isoD(U.to)+' ('+U.n+' שבועות)';
+   $('u_res').innerHTML=`<h3>השוואה: בלי מומנטום מול עם מומנטום</h3><div class="tbl"><table><thead><tr><th></th><th>בלי מומנטום (3 מאפיינים)</th><th>עם מומנטום (4 מאפיינים)</th><th>הפרש</th></tr></thead><tbody>${X.map(([l,a,b])=>r(l+': רווח/הפסד',a.total,b.total,m,m)).join('')}${r('מנוע אחוד: Drawdown מקס׳',A[0].M.dd,A[1].M.dd,pc,v=>(v*100).toFixed(1)+' נק׳')}${r('מנוע אחוד: Sharpe',A[0].M.sharpe,A[1].M.sharpe,sh,v=>v.toFixed(2))}</tbody></table></div>
+   <p class="sub">תקופה בלי מומנטום: ${pp(A[0])}. תקופה עם מומנטום: ${pp(A[1])}.${A[0].n!=A[1].n||+A[0].from!=+A[1].from?' <b class="dn">התקופות שונות, ולכן ההשוואה אינה מדויקת.</b>':''}</p>
+   <p class="sub">${cmpBasis(cap,fee).txt}</p>`}})}}
 function show(v){
  if($('dlg').open)$('dlg').close();cur=v;
  [1,2,3,4,5].forEach(i=>{$('v'+i).hidden=i!=v;$('nv'+i).classList.toggle('act',i==v);if(i>1&&i<5)$('vb'+i).innerHTML=''});$('dbody').innerHTML='';
@@ -972,7 +1007,7 @@ function engTblHtml(){const on=Object.keys(PV2).filter(k=>PV2[k]).map(k=>MN2[k])
  H=['היבט','מנוע תחזית','מנוע אחוד','מסחר לפי איתותים'],
  Q=[['השאלה',`האם מניה אחת תסגור בעוד ${FCH} ימי מסחר מעל סגירת היום?`,'אילו מניות יעקפו את חציון המניות בתקופה הבאה?',`אילו ${PNN} מניות לקנות השבוע, או להמתין?`,'באילו מניות האיתות הוא קנייה או מכירה היום?'],
  ['מה בודק','כל מניה בנפרד','כל המניות יחד','כל המניות, ובוחר כלל שבועי','כל מניה בנפרד, לפי כללים קבועים'],
- ['מודל',`${FCM.length} מודלי בסיס ועוד ${Object.keys(FCXI).length} מועמדים, והמוביל נבחר לפי Brier`,'רגרסיה לוגיסטית אחת, ב-3 או 6 מאפיינים','שלושה כללים: דירוג משותף של כל המניות, מנוע של כל מניה, ושילוב ביניהם',`אין למידה. תנאים מדורגים (פעילים עכשיו): ${on}`],
+ ['מודל',`${FCM.length} מודלי בסיס ועוד ${Object.keys(FCXI).length} מועמדים, והמוביל נבחר לפי Brier`,'רגרסיה לוגיסטית אחת, ב-3 או 6 מאפיינים','שלושה כללים: דירוג משותף של כל המניות (רגרסיה ב-4 מאפיינים, כולל מומנטום 6-1 חודשים), מנוע של כל מניה, ושילוב ביניהם',`אין למידה. תנאים מדורגים (פעילים עכשיו): ${on}`],
  ['כמה נתונים',`מעט: חלון אימון של ${FCW} ימים, אימון מחדש כל ${FCR} ימים, בחירת מוביל לפי ${FCV} ימים אחרונים, בדיקה בהליכה קדימה על עד 640 ימי מסחר`,`הרבה: כל המניות בכל תאריך, אימון מחדש כל ${PR} תקופות על ${PW} תאריכים אחרונים`,'משתמש בשני האחרים','לא מתאמן, רק מחשב מחירים'],
  ['הנחה','לכל מניה חוקיות משלה','אותו חוק חל על כולן','הכלל שעבד בשבועות האחרונים ימשיך לעבוד','מגמה ומומנטום ימשיכו, והכללים כוונו ידנית'],
  ['פלט','הסתברות לעלייה והמלצה',`דירוג מניות ורשימת ${PNN} מובילות`,`רשימה שבועית: ${PNN} מניות או מזומן. ההמלצה לקנייה, מכירה או המתנה ניתנת במסך "המלצה שבועית"`,'קנייה, המתנה או מכירה לכל מניה, מדורגות לפי תשואה ב-60 יום'],
@@ -1138,10 +1173,11 @@ function autoStep(){
   for(const k of c){if(slots<=0)break;const p=lastP(k),q=Math.floor(Math.min(PF.cash,eq*S.pos/100)/(p*(1+FEE)));if(q>=1&&!trade(k,'buy',q,p,'איתות קנייה'))slots--,ch=true}}
 
  if(ch){renderList();if(!isHttp()&&SYC)syRun('bg')}liveSnap()}
+const INDC=new WeakMap();function indsC(r){const c=INDC.get(r),l=r[r.length-1].c;if(c&&c.n==r.length&&c.l==l)return c.v;const v=inds(r);INDC.set(r,{n:r.length,l,v});return v}
 function backtest(S,opt){opt=opt||{};const T0=opt.t0==null?-Infinity:opt.t0,T1=opt.t1==null?Infinity:opt.t1;
  const ks=Object.keys(data).filter(k=>data[k].rows.length>260);if(!ks.length)return null;
- const MKB=buildMkt(),I={},ix={},ds=new Set();
- ks.forEach(k=>{I[k]=inds(data[k].rows);ix[k]=new Map();data[k].rows.forEach((r,i)=>{ix[k].set(+r.d,i);ds.add(+r.d)})});
+ const MKB=opt.mk!==undefined?opt.mk:buildMkt(),I={},ix={},ds=new Set();
+ ks.forEach(k=>{I[k]=indsC(data[k].rows);ix[k]=new Map();data[k].rows.forEach((r,i)=>{ix[k].set(+r.d,i);ds.add(+r.d)})});
  const D=[...ds].sort((a,b)=>a-b),px={},pos={},sold={},eq=[],bh=[],ts=[],trd=[],dts=[],xs=[];
  let cash=100000,fees=0,pend=[],d0=-1,sh=null,nTr=0;
  const val=()=>cash+Object.keys(pos).reduce((a,k)=>a+pos[k].q*px[k],0);
@@ -1158,7 +1194,7 @@ function backtest(S,opt){opt=opt||{};const T0=opt.t0==null?-Infinity:opt.t0,T1=o
    const buys=[];
    ks.forEach(k=>{const i=ix[k].get(t);if(i==null)return;const sg=sigAt(I[k],i,MKB&&MKB.on(t)),h=pos[k];
     if(h){const p=I[k].c[i];if(p<=h.avg*(1-S.stop/100)||(S.take>0&&p>=h.avg*(1+S.take/100))||(sg.act=='מכירה'&&di-h.di>=S.hold))pend.push({k,s:'sell'})}
-    else if(i>=200&&sg.act=='קנייה'&&(sold[k]==null||di-sold[k]>=S.cool))buys.push({k,sc:sg.sc})});
+    else if(i>=200&&(sold[k]==null||di-sold[k]>=S.cool)){const bs=sg.act=='קנייה';if(opt.cnt){opt.cnt.e++;if(bs)opt.cnt.b++}if(opt.rq!=null?opt.rng()<opt.rq:bs)buys.push({k,sc:opt.rq!=null?opt.rng():sg.sc})}});
    buys.sort((a,b)=>b.sc-a.sc).forEach(b=>pend.push({k:b.k,s:'buy'}));
    {const v=val();xs.push((v-cash)/v);eq.push(v)}dts.push(t);bh.push(Object.keys(sh).reduce((a,k)=>a+sh[k]*px[k],0))}});
  if(!eq.length)return null;
@@ -1462,7 +1498,7 @@ Storage.prototype.setItem=function(k,v){if(this===localStorage&&syK(k)){let o=nu
   syLS.call(this,k,v);if(o!==v&&!sySame(o,v)){SYT[k]=Date.now();syLS.call(this,'sync:ts',JSON.stringify(SYT));if(SYC){clearTimeout(SYS.tm);SYS.tm=setTimeout(()=>syRun('bg'),5000)}}return}
  return syLS.call(this,k,v)};
 /* ===== המלצה שבועית: המנצח בהשוואת הסימולציות (רווח ב-26 השבועות האחרונים, מובהק) קובע המלצה לכל מניה ===== */
-const FXT={"p": ["נתוני מחירים", "נתוני סגירה יומיים של כל מניות ת\"א-125, מהשרת המקומי או מהענן (הנתונים החדשים ביותר מכל מקור). ההמלצה מחושבת עד התאריך האחרון שמופיע בתוצאה. אם הנתונים ישנים, גם ההמלצה ישנה."], "u": ["מנוע אחוד", "בוחר מדי שבוע בין שלושה כללים (דירוג כל המניות, מנוע של כל מניה, ושילוב ביניהם) לפי מה שעבד בשבועות האחרונים, ונותן רשימה של עד 10 מניות לקנייה. הרווח נמדד כאילו הקנייה בוצעה בסגירה של יום המסחר שאחרי האיתות."], "s": ["מסחר לפי איתותים", "מסחר לפי תנאים מדורגים ופרמטרי ניהול (הגדרות הסימולציה הנוכחיות). אם הוא ינצח, ההמלצה לכל מניה היא האיתות שלה עצמה (קנייה, המתנה או מכירה), בלי שלבי ההחלטה התחתונים."], "r": ["רווח ב-26 השבועות האחרונים", "לכל אחד משלושת המודלים נמדד הרווח בכסף מדומה ב-26 השבועות האחרונים, אחרי עמלות, ונבדק אם הוא חיובי ומובהק סטטיסטית (t ≥ 1.65). התוצאות הישנות יותר לא נספרות."], "d": ["יש מודל רווחי ומובהק?", "אם אף מודל לא עבר את שני התנאים, אין יתרון מוכח והאפליקציה לא ממליצה לפעול. אם יש כמה שעברו, המנצח הוא בעל הרווח הגבוה ביותר."], "n": ["כל המניות: המתנה", "זו תוצאה תקינה, לא תקלה. עדיף להמתין מאשר להמליץ על סמך מודל שלא הוכיח רווח."], "w": ["נבחר מנצח", "המנצח יכול להשתנות משבוע לשבוע. לא מושווים לתוצאות קודמות, כי רק הנתונים העדכניים קובעים."], "q": ["המנצח בחר במניה?", "בודקים אם המניה ברשימת המנצח (הרשימה השבועית של המנוע האחוד). אם המנצח הוא מסחר לפי איתותים אין שלב זה וההמלצה היא האיתות עצמו."], "y": ["עלייה סבירה יותר מירידה?", "למניה שהמנצח בחר: מנוע התחזית של המניה מחשב את הסיכוי לעלייה של יותר מ-1% בשבוע ואת הסיכוי לירידה של יותר מ-1%. אם הסיכוי לעלייה גבוה מהסיכוי לירידה בלפחות הפער שנבחר באימון, וקנייה עברה את הבדיקה: קנייה. אחרת: המתנה."], "x": ["ירידה סבירה בהרבה יותר?", "למניה שהמנצח לא בחר: מכירה אם הסיכוי לירידה מעל 1% גבוה מהסיכוי לעלייה בלפחות הפער שנבחר באימון, מכירה עברה את הבדיקה. אחרת: המתנה."], "B": ["קנייה", "המלצה לקנות לשבוע הבא."], "S": ["מכירה", "המלצה למכור או להימנע, למניה שהמנצח לא בחר ושצפויה לרדת בבירור."], "H": ["המתנה", "אין המלצה לקנות או למכור. זו ברירת המחדל, וגם מה שקורה לסוג המלצה שלא עבר את הבדיקה."], "v": ["בדיקת קנייה, מכירה והמתנה", "לפני שנותנים המלצות בודקים על ההיסטוריה שכל סוג המלצה עבד. 70% ראשונים משמשים לאימון (בחירת הפער הנדרש בין הסיכוי לעלייה לסיכוי לירידה) ו-30% אחרונים למבחן שלא השתתף בבחירה. קנייה עוברת אם המניות שסומנו לקנייה עקפו את השוק במובהק (t ≥ 1.65) אחרי עמלות. מכירה עוברת אם המניות שסומנו למכירה פיגרו אחרי השוק במובהק. המתנה עוברת אם המניות שסומנו להמתנה לא הראו יתרון מובהק לשום כיוון. סוג שלא עבר הופך להמתנה. המסחר לפי איתותים נבדק בהשוואת הסימולציות."]};
+const FXT={"p": ["נתוני מחירים", "נתוני סגירה יומיים של כל מניות ת\"א-125, מהשרת המקומי או מהענן (הנתונים החדשים ביותר מכל מקור). ההמלצה מחושבת עד התאריך האחרון שמופיע בתוצאה. אם הנתונים ישנים, גם ההמלצה ישנה."], "u": ["מנוע אחוד", "בוחר מדי שבוע בין שלושה כללים (דירוג כל המניות לפי ארבעה מאפיינים כולל מומנטום 6–1 חודשים, מנוע של כל מניה, ושילוב ביניהם) לפי מה שעבד בשבועות האחרונים, ונותן רשימה של עד 10 מניות לקנייה. הרווח נמדד כאילו הקנייה בוצעה בסגירה של יום המסחר שאחרי האיתות."], "s": ["מסחר לפי איתותים", "מסחר לפי תנאים מדורגים ופרמטרי ניהול (הגדרות הסימולציה הנוכחיות). אם הוא ינצח, ההמלצה לכל מניה היא האיתות שלה עצמה (קנייה, המתנה או מכירה), בלי שלבי ההחלטה התחתונים."], "r": ["רווח ב-26 השבועות האחרונים", "לכל אחד משלושת המודלים נמדד הרווח בכסף מדומה ב-26 השבועות האחרונים, אחרי עמלות, ונבדק אם הוא חיובי ומובהק סטטיסטית (t ≥ 1.65). התוצאות הישנות יותר לא נספרות."], "d": ["יש מודל רווחי ומובהק?", "אם אף מודל לא עבר את שני התנאים, אין יתרון מוכח והאפליקציה לא ממליצה לפעול. אם יש כמה שעברו, המנצח הוא בעל הרווח הגבוה ביותר."], "n": ["כל המניות: המתנה", "זו תוצאה תקינה, לא תקלה. עדיף להמתין מאשר להמליץ על סמך מודל שלא הוכיח רווח."], "w": ["נבחר מנצח", "המנצח יכול להשתנות משבוע לשבוע. לא מושווים לתוצאות קודמות, כי רק הנתונים העדכניים קובעים."], "q": ["המנצח בחר במניה?", "בודקים אם המניה ברשימת המנצח (הרשימה השבועית של המנוע האחוד). אם המנצח הוא מסחר לפי איתותים אין שלב זה וההמלצה היא האיתות עצמו."], "y": ["עלייה סבירה יותר מירידה?", "למניה שהמנצח בחר: מנוע התחזית של המניה מחשב את הסיכוי לעלייה של יותר מ-1% בשבוע ואת הסיכוי לירידה של יותר מ-1%. אם הסיכוי לעלייה גבוה מהסיכוי לירידה בלפחות הפער שנבחר באימון, וקנייה עברה את הבדיקה: קנייה. אחרת: המתנה."], "x": ["ירידה סבירה בהרבה יותר?", "למניה שהמנצח לא בחר: מכירה אם הסיכוי לירידה מעל 1% גבוה מהסיכוי לעלייה בלפחות הפער שנבחר באימון, מכירה עברה את הבדיקה. אחרת: המתנה."], "B": ["קנייה", "המלצה לקנות לשבוע הבא."], "S": ["מכירה", "המלצה למכור או להימנע, למניה שהמנצח לא בחר ושצפויה לרדת בבירור."], "H": ["המתנה", "אין המלצה לקנות או למכור. זו ברירת המחדל, וגם מה שקורה לסוג המלצה שלא עבר את הבדיקה."], "v": ["בדיקת קנייה, מכירה והמתנה", "לפני שנותנים המלצות בודקים על ההיסטוריה שכל סוג המלצה עבד. 70% ראשונים משמשים לאימון (בחירת הפער הנדרש בין הסיכוי לעלייה לסיכוי לירידה) ו-30% אחרונים למבחן שלא השתתף בבחירה. קנייה עוברת אם המניות שסומנו לקנייה עקפו את השוק במובהק (t ≥ 1.65) אחרי עמלות. מכירה עוברת אם המניות שסומנו למכירה פיגרו אחרי השוק במובהק. המתנה עוברת אם המניות שסומנו להמתנה לא הראו יתרון מובהק לשום כיוון. סוג שלא עבר הופך להמתנה. המסחר לפי איתותים נבדק בהשוואת הסימולציות."]};
 function fxS(g){const p=g.closest('.fxw'),d=FXT[g.dataset.i];p.querySelectorAll('.fxg.on').forEach(x=>x.classList.remove('on'));g.classList.add('on');p.querySelector('.fxp').innerHTML='<b></b><p></p>';p.querySelector('.fxp b').textContent=d[0];p.querySelector('.fxp p').textContent=d[1]}
 const WKB=.01,WKN=26;
 let WK=(()=>{try{return JSON.parse(localStorage.getItem('wk:last'))}catch(e){return null}})();

@@ -208,6 +208,30 @@ def full_history(sym, years=HISTORY_YEARS):
     return clean_rows(df, factor)
 
 
+def drop_spikes(rows):
+    """מוחק שורה בודדת שבה הסגירה חריגה (מתחת ל-50% או מעל 200% מהקודמת) ויום אחרי חוזרת לטווח של 20% מהקודמת: שגיאת נתונים, לא תנועת שוק."""
+    out = []
+    for i, r in enumerate(rows):
+        p = out[-1][1] if out else 0
+        n = rows[i + 1][1] if i + 1 < len(rows) else 0
+        if p > 0 and r[1] > 0 and n > 0 and (r[1] / p < .5 or r[1] / p > 2) and .8 < n / p < 1.25:
+            continue
+        out.append(r)
+    return out
+
+
+def repair_rows(name, rows):
+    """תיקון אוטומטי של נתוני מחיר בכל הורדה: קפיצת יחידות (אגורות/שקלים) ושורה חריגה בודדת."""
+    if unit_jump(rows):
+        rows = fix_units(rows)
+        log(f"  תוקנה קפיצת יחידות ב-{name}")
+    n = len(rows)
+    rows = drop_spikes(rows)
+    if len(rows) < n:
+        log(f"  נמחקו {n - len(rows)} שורות חריגות ב-{name}")
+    return rows
+
+
 def merge_rows(old, new):
     """ממזג שורות חדשות לישנות לפי תאריך (החדש גובר), ממוין."""
     m = {r[0]: r for r in old}
@@ -389,6 +413,7 @@ def main():
                 failed.append(name)
                 stocks[name] = p if p else {"sym": sym, "pe": None, "fin": {"q": [], "a": []}, "rows": []}
                 continue
+        rows = repair_rows(name, rows)
         stocks[name] = {"sym": sym, "pe": p.get("pe"), "fin": p.get("fin") or {"q": [], "a": []}, "rows": rows, "hy": HISTORY_YEARS if need_full else p.get("hy", 0)}
         if rows and not any(len(r) >= 6 for r in rows[-30:]):
             stocks[name]["noOhlc"] = True   # Yahoo לא נותן פתיחה/גבוה/נמוך למניה הזו: לא מנסים שוב בכל ריצה
