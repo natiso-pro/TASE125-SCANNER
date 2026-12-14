@@ -970,9 +970,18 @@ function openCmpX(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id=
    ${engChart(V,'x_','CASHFLOW: שווי התיק בכל סימולציה מול השקעה במדד ת"א-125')}`;engCvBind(V,'x_');
    CMPX={cap,fee,html:$('x_res').innerHTML,cv:V.cv,sig:cmpBasis(cap,fee).sig};try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}CMPU={U,pn,cap,fee};$('x_res').insertAdjacentHTML('beforeend','<div id="x_mcr"></div>');mcRun()})}
  if(CMPX&&CMPX.cv&&CMPX.html&&CMPX.sig==cmpBasis(CMPX.cap,CMPX.fee).sig){$('x_cap').value=CMPX.cap;$('x_fee').value=CMPX.fee;$('x_res').innerHTML=CMPX.html;engCvBind({cv:CMPX.cv},'x_')}}
+const ALD={stopDD:25,maxPos:10,maxWkLoss:5,capCeil:20000,minLiq:5};
+let ALIM=(()=>{try{return Object.assign({},ALD,JSON.parse(localStorage.getItem('agent:lim')||'{}'))}catch(e){return Object.assign({},ALD)}})();
+function agentLimHtml(){const f=(k,l,u)=>`<label class="fl">${l} <input id="al_${k}" type="number" step="any" min="0" value="${ALIM[k]}" style="width:80px;font:inherit"> ${u}</label>`;
+ return`<details class="sub" style="margin-top:10px"><summary><b>מגבלות קבועות לסוכן</b></summary><p class="sub">חוזה בטיחות לסוכן העתידי: הוא לא יוכל לחרוג ממנו. ברירות המחדל נגזרות מהסימולציה: 25% הוא כמעט האחוזון ה-95 של הירידה המרבית (21%–25%), ו-10% לפוזיציה מתאים ל-${PNN} מניות במשקל שווה.</p>
+ <div>${f('stopDD','מפסק תיק: עצירה מלאה בירידה מהשיא של','%')}${f('maxPos','פוזיציה בודדת עד','% מהתיק')}${f('maxWkLoss','הפסד שבועי מקסימלי (קונה רק אחרי השבוע הבא)','%')}${f('capCeil','תקרת הון לסוכן','₪')}${f('minLiq','סף נזילות מינימלי למניה','מיליון ₪ ליום')}</div>
+ <div class="bar"><button id="al_save">שמור</button><button id="al_exp">ייצא agent_limits.json</button></div><p class="sub" id="al_msg"></p></details>`}
+function agentLimBind(){const rd=()=>{const o={};for(const k in ALD){const v=parseFloat($('al_'+k).value);if(!(v>=0))return null;o[k]=v}return o};
+ $('al_save').onclick=()=>{const o=rd();if(!o||o.stopDD>100||o.maxPos>100||o.maxWkLoss>100){$('al_msg').innerHTML='<b class="dn">ערכים לא תקינים.</b>';return}ALIM=o;try{localStorage.setItem('agent:lim',JSON.stringify(o))}catch(e){}$('al_msg').textContent='נשמר.'};
+ $('al_exp').onclick=()=>{$('al_save').click();if(!$('al_msg').textContent.startsWith('נשמר'))return;const b=new Blob([JSON.stringify({version:1,created:new Date().toISOString(),stop_drawdown_pct:ALIM.stopDD,max_position_pct:ALIM.maxPos,max_weekly_loss_pct:ALIM.maxWkLoss,capital_ceiling_ils:ALIM.capCeil,min_daily_turnover_ils:ALIM.minLiq*1e6},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='agent_limits.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}}
 function openUni(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
  openD(`<h2>מנוע אחוד: כל המניות, המלצה שבועית אחת</h2>${demoNote()}<p class="sub">המנוע בוחן את כל המניות ומפיק בכל שבוע המלצה אחת: אילו ${PNN} מניות לקנות, או להמתין. הוא משלב את הדירוג המשותף (למעלה מ-100 מניות במודל אחד, בארבעה מאפיינים: תשואת 5 ימים, מרחק מ-MA20, RSI ומומנטום 6–1 חודשים) עם המנוע של כל מניה לחוד, ובוחר כל שבוע את הכלל שהוכיח את עצמו ב-${MWIN} השבועות האחרונים, אחרת ממתין. המטרה היא רווח אחרי עמלות ומס. הבדיקה ההיסטורית והיומן החי מראים אם זה באמת עובד. כפתור ההשוואה מריץ את המנוע פעמיים על אותם נתונים, בלי מומנטום (3 מאפיינים) ועם מומנטום (4 מאפיינים), ומציג טבלה. הוא לא רושם ביומן ולא משנה את התוצאה השמורה.</p>
- <div>${fld('u_cap','הון התחלתי (₪)',P.cap)}${fld('u_fee','עמלה % לכל כיוון',P.fee)}</div><div class="bar"><button id="u_run" class="on">הרץ מנוע אחוד</button><button id="u_cmp">השווה: בלי מומנטום מול עם מומנטום</button></div><div id="u_res">${UNIL.length?fcUniLedgerHtml():''}</div>`);
+ <div>${fld('u_cap','הון התחלתי (₪)',P.cap)}${fld('u_fee','עמלה % לכל כיוון',P.fee)}</div><div class="bar"><button id="u_run" class="on">הרץ מנוע אחוד</button><button id="u_cmp">השווה: בלי מומנטום מול עם מומנטום</button></div><div id="u_res">${UNIL.length?fcUniLedgerHtml():''}</div>${agentLimHtml()}`);agentLimBind();
  if(UNI){$('u_res').innerHTML=uniHTML(UNI,BTP)+fcUniLedgerHtml();engCvBind(UNI,'u_')}
  $('u_run').onclick=()=>{const cap=parseFloat($('u_cap').value),fee=parseFloat($('u_fee').value);if(!(cap>0)||!(fee>=0)){$('u_res').innerHTML='<p class="dn">ערכים לא תקינים.</p>';return}
   BTP=Object.assign({},BTP,{cap,fee});$('u_res').innerHTML='<p class="sub" id="u_pg">מריץ את המנוע על כל המניות… 0%</p>';
@@ -1428,7 +1437,7 @@ $('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.datas
 addEventListener('resize',draw);
 window.TASE_DATA&&Object.keys(window.TASE_DATA.stocks).length?loadReal(window.TASE_DATA):loadDemo();
 /* ===== סנכרון בין מכשירים: Gist סודי; המפתח נשמר רק במכשיר הזה ===== */
-const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
+const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1','agent:lim'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
 const syK=k=>SYU.includes(k)||SYL.includes(k)||k.startsWith('fl:');
 const syLS=Storage.prototype.setItem,syRd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let SYX={mine:null,blk:'',hb:0,ok:0},SYC=syRd('sync:cfg'),SYT=syRd('sync:ts')||{},SYS={st:SYC?'ok':'off',msg:'',pend:false,busy:false,tm:0,wait:'',wt:0};
