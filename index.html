@@ -887,7 +887,7 @@ function openD(html){if(cur!=1&&$('vb'+cur))$('vb'+cur).innerHTML=html;else{$('d
 function applyTheme(){const d=document.documentElement;if(cur==1)d.dataset.theme='dark';else if(thm)d.dataset.theme=thm;else delete d.dataset.theme;$('th').hidden=cur==1}
 function tabs(id,list,k0,fn){const b=$(id);b.innerHTML='';list.forEach(([k,t])=>{const x=document.createElement('button');x.textContent=t;x.className=k0==k?'on':'';x.onclick=()=>fn(k);b.append(x)})}
 function tab2(k){T2=k;$('vb2').innerHTML='';tabs('t2',[['str','מסחר לפי איתותים'],['fc','מנוע תחזית'],['uni','מנוע אחוד'],['cmp','השוואה לבורסה']],k,tab2);$('sp2').hidden=k!='str';if(k=='str'){STRM='res';openStr()}else if(k=='fc')openFC();else if(k=='uni')openUni();else openCmp()}
-function tab3(k){T3=k;$('vb3').innerHTML='';tabs('t3',[['auto','מסחר אוטומטי (איתותים)'],['cmpx','השוואת סימולציות'],['eng','סימולציית מנוע'],['tax','אומדן מס']],k,tab3);if(k=='cmpx')openCmpX();else if(k=='tax')openPF(null,'tax');else if(k=='eng')openEng();else{STRM='sim';openStr()}}
+function tab3(k){T3=k;$('vb3').innerHTML='';tabs('t3',[['auto','מסחר אוטומטי (איתותים)'],['cmpx','השוואת סימולציות'],['live','סימולציה חיה'],['eng','סימולציית מנוע'],['tax','אומדן מס']],k,tab3);if(k=='cmpx')openCmpX();else if(k=='live')openLive();else if(k=='tax')openPF(null,'tax');else if(k=='eng')openEng();else{STRM='sim';openStr()}}
 let UNI=null,UNIP=0,UNIL=(()=>{try{return JSON.parse(localStorage.getItem('uni:led')||'[]')}catch(e){return[]}})();
 const UNN=['דירוג משותף','מנוע לכל מניה','שילוב (דירוג משותף + מנוע)'];
 /* מנוע אחוד: בכל שבוע שלושה כללי בחירה של ${PNN} מניות (דירוג משותף / מנוע לכל מניה / שילוב דירוגים), ומנגנון בחירה לפי 26 השבועות האחרונים בוחר ביניהם או ממתין. shortcut: אופק 5 ימים בלבד, 4 מאפיינים (מומנטום 6-1 נבדק רק באופק 5), בלי עלות מעבר בין כללים */
@@ -910,8 +910,9 @@ function fcUniBuild(R0,EP,P){const fee=P.fee/100,cap=P.cap,Ws=[];
  return{Ws,pnM,n,M,Cx,cnt:[0,1,2,-1].map(j=>pk.filter(x=>x==j).length),cv,ixP,ixDD,stab:[tot(20),tot(32)],cand,list:cand>=0?curL[cand]:[],all:curL,last:R0.last,from:ds[0],to:ds[ds.length-1],price:null}}
 const ENGV='gate26-mom61';// גרסת המנוע שמפיק את ההמלצה; לשנות בכל שינוי שמשפיע עליה
 function fcUniLedger(U){if(!U.last)return;const k=U.last;const ex=UNIL.find(e=>e.d==k);if(ex&&(ex.s||ex.v))return;const px={};U.list.concat(U.all[0]).forEach(n=>{const r=data[n]&&data[n].rows;if(r&&r.length)px[n]=r[r.length-1].c});if(ex)Object.assign(ex,{px:Object.assign({},ex.px,px),v:ENGV,s:U.all[0]});else UNIL.push({d:k,c:U.cand>=0?UNN[U.cand]:null,n:U.list,px,v:ENGV,s:U.all[0]});try{localStorage.setItem('uni:led',JSON.stringify(UNIL))}catch(e){}}
+function ledRet(L,d){const v=L.map(n=>{const rr=data[n]&&data[n].rows;if(!rr)return null;const i=rr.findIndex(x=>isoD(x.d)==d);return i>=0&&i+FCH<rr.length?rr[i+FCH].c/rr[i].c-1:null}).filter(x=>x!=null);return v.length==L.length&&v.length?v.reduce((a,x)=>a+x,0)/v.length:null}
 function fcUniLedgerHtml(){if(!UNIL.length)return'';const pc=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';let cum=0,cs=0;
- const rt=(L,d)=>{const v=L.map(n=>{const rr=data[n]&&data[n].rows;if(!rr)return null;const i=rr.findIndex(x=>isoD(x.d)==d);return i>=0&&i+FCH<rr.length?rr[i+FCH].c/rr[i].c-1:null}).filter(x=>x!=null);return v.length==L.length&&v.length?v.reduce((a,x)=>a+x,0)/v.length:null};
+ const rt=ledRet;
  const rows=UNIL.map(e=>{const r=e.c==null?0:rt(e.n,e.d),q=e.s?rt(e.s,e.d):null;if(r!=null)cum+=r;if(q!=null)cs+=q;
   return`<tr><td>${e.d}</td><td>${e.c||'המתנה'}</td><td>${e.n.join(', ')||'–'}</td><td class="num">${r==null?'ממתין לתוצאה':pc(r)}</td><td class="num">${e.s?(q==null?'ממתין לתוצאה':pc(q)):'–'}</td><td>${e.v||'–'}</td></tr>`}).join('');
  return`<h3>יומן המלצות חי</h3><p class="sub">כל הרצה חדשה רושמת את ההמלצה השבועית לפני שהתוצאה ידועה, ובשבוע שאחריה מתעדכנת התוצאה (שווי שווה, בלי עמלות). זו הבדיקה האמינה ביותר: היא לא ניתנת להתאמה לעבר. בעמודת "דירוג קבוע (צל)" נרשם במקביל הדירוג המשותף ללא שער, כמועמד להחלפה: הוא לא ההמלצה, רק מעקב. עמודת הגרסה אומרת איזה מנוע הפיק כל שורה, ושורות בלי גרסה נרשמו לפני עדכון 29. תוצאה מצטברת: המלצה <b>${pc(cum)}</b>, צל <b>${pc(cs)}</b> (מהשבוע שנרשם בו הצל).</p><div class="tbl"><table><thead><tr><th>תאריך</th><th>כלל שנבחר</th><th>מניות</th><th>תשואה שבוע</th><th>דירוג קבוע (צל)</th><th>גרסה</th></tr></thead><tbody>${rows}</tbody></table></div>`}
@@ -949,6 +950,52 @@ function mcRun(){const Z=CMPU,out=$('x_mcr');if(!Z){out.innerHTML='<p class="sub
     row=(l,X,rel)=>`<tr><td>${l}</td><td class="num">${f(X.lo)} עד ${f(X.hi)} (חציון ${f(X.md)})</td><td class="num">${X.pl.toFixed(1)}%</td><td class="num">${X.d5.toFixed(1)}% / ${X.d95.toFixed(1)}%</td><td class="num">${rel}</td></tr>`;
    out.innerHTML=`<h3>סיכון ואמינות (מונטה קרלו)</h3><div class="tbl"><table><thead><tr><th></th><th>טווח רווח 90%</th><th>סיכוי להפסיד</th><th>ירידה מקס׳: חציון / אחוזון 95</th><th>אמינות מול אקראי</th></tr></thead><tbody>${row('מנוע אחוד',E,lb(pe))}${row('מסחר לפי איתותים',S,lb(ps))}${row('החזקת מדד',I,'לא רלוונטי (אין בחירה)')}</tbody></table></div>
    <p class="sub">סיכון: דגימה חוזרת של השבועות (10,000 הגרלות), בהנחה שהשבועות בלתי תלויים. אמינות: המנוע האחוד מול 1,000 הגרלות של ${PNN} מניות אקראיות בכל שבוע; האיתותים מול ${NS} ריצות עם אותם כללי יציאה וכניסות אקראיות באותו קצב. תקופה: ${isoD(U.from)} עד ${isoD(U.to)} (${U.n} שבועות). בתקופות ארוכות יותר המנוע האחוד יצא פחות חיובי, והנתונים כוללים הטיית הישרדות. הירידה כאן מחושבת על הסדרה השבועית ולכן שונה מעט מעמודת Drawdown.</p>`;if(CMPX){CMPX.html=$('x_res').innerHTML;try{localStorage.setItem('cmpx:last',JSON.stringify(CMPX))}catch(e){}}};step()},30)}
+let LV=(()=>{try{return JSON.parse(localStorage.getItem('live:cmp')||'null')}catch(e){return null}})();
+const lvSave=()=>{try{localStorage.setItem('live:cmp',JSON.stringify(LV))}catch(e){}};
+function lvRef(){const ks=Object.keys(data).filter(k=>data[k].rows.length>260);return ks.length?data[ks.reduce((a,k)=>data[k].rows.length>data[a].rows.length?k:a)].rows:null}
+const wkOf=d=>{const x=new Date(d);x.setHours(12);x.setDate(x.getDate()-(x.getDay()+6)%7);return+x};
+function lvWk(ref,t0){const wk=wkOf,S=new Set(),seen=new Set();ref.forEach(r=>{const t=+r.d;if(t<t0)return;const w=wk(t);if(!seen.has(w)){seen.add(w);S.add(t)}});return S}
+function lvChart(L){const A=L.flatMap(s=>s.p),t0=Math.min(...A.map(p=>p.t)),t1=Math.max(...A.map(p=>p.t)),lo=Math.min(...A.map(p=>p.v)),hi=Math.max(...A.map(p=>p.v)),sp=hi-lo||1,tx=t=>((t-t0)/(t1-t0||1)*600).toFixed(1),ty=v=>(150-(v-lo)/sp*140).toFixed(1);
+ return`<svg viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:170px;direction:ltr">${L.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2" points="${s.p.map(q=>tx(q.t)+','+ty(q.v)).join(' ')}"/>`).join('')}</svg><p class="sub">${L.map(s=>`<b style="color:${s.c}">${s.n}</b>`).join(' · ')}</p>`}
+// הרצה אוטומטית של המנוע האחוד פעם בשבוע (בשבוע שבו עוד אין שורה ביומן), כדי שהיומן החי והסימולציה החיה יתעדכנו בלי לחיצה
+let uniAutoBusy=false;
+function uniAuto(){if(!real||uniAutoBusy||document.hidden||optBusy||rfBusy||(UNIP>0&&UNIP<1)||FCPOOL=='busy')return;const ref=lvRef();if(!ref)return;
+ const L=ref[ref.length-1],k=isoD(L.d);if(UNIL.some(e=>wkOf(e.d+'T12:00')==wkOf(+L.d)))return;
+ try{if(localStorage.getItem('uni:auto')==k)return;localStorage.setItem('uni:auto',k)}catch(e){}
+ uniAutoBusy=true;try{runUni(BTP.cap,BTP.fee,()=>{},()=>{uniAutoBusy=false})}catch(e){uniAutoBusy=false}}
+setInterval(uniAuto,6e5);setTimeout(uniAuto,25000);
+function openLive(){
+ if(!real){openD('<h2>סימולציה חיה</h2>'+demoNote()+'<p class="sub">הסימולציה החיה דורשת נתונים אמיתיים.</p>');return}
+ const ref=lvRef();if(!ref){openD('<h2>סימולציה חיה</h2><p class="sub">אין מספיק היסטוריה.</p>');return}
+ if(!LV){openD(`<h2>סימולציה חיה</h2><p class="sub">משווה, מיום ההתחלה ואילך, את המנוע האחוד, הדירוג הקבוע (צל), המסחר לפי האיתותים ומדד ת"א-125, כשלכל אחד 100,000 ₪. המנוע האחוד נלקח מיומן ההמלצות החי (צריך להריץ אותו בכל שבוע במסך "מנוע אחוד"). המנגנון האיתותים רץ פעם בשבוע, בהרצה הראשונה בכל שבוע, ויום אחרי סטופ הוא רץ שוב ונרשמת שורה נוספת. כל ההמלצות נרשמות לפני שהתוצאה ידועה. הסימולציה לפני מס.</p><div class="bar"><button id="lv_go" class="on">התחל סימולציה חיה</button></div>`);
+  $('lv_go').onclick=()=>{const t0=+ref[ref.length-1].d;LV={t0,sv:[{t:t0,S:Object.assign({},PF.str||DEF)}]};lvSave();openLive()};return}
+ const cap=100000,fr=BTP.fee/100,f=t=>new Date(t).toLocaleDateString('he-IL'),pc=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',m=v=>Math.round(v).toLocaleString('he-IL')+' ₪',
+  sv=LV.sv.slice().reverse(),Sv=t=>(sv.find(x=>x.t<=t)||LV.sv[0]).S,ver=t=>LV.sv.filter(x=>x.t<=t).length;
+ let Z=LV.g,evn=[],re=false;const run=st0=>backtest(LV.sv[0].S,{t0:LV.t0,wk:lvWk(ref,LV.t0),Sv,ev:evn,st0});
+ try{let r=run(Z&&Z.st);if(r&&r.stale){Z=null;evn=[];re=true;r=run(null)}
+  if(r&&r.eq){Z=Z||{eq:[],ev:[],xsS:0,xsN:0};Z.eq=Z.eq.concat(r.dts.map((t,i)=>[+t,r.eq[i]]));Z.ev=Z.ev.concat(evn);Z.xsS+=r.xsS;Z.xsN+=r.xsN;Z.st=r.st;LV.g=Z;lvSave()}}catch(e){}
+ const ev=Z?Z.ev:[],g=Z&&Z.eq.length?{dts:Z.eq.map(x=>x[0]),eq:Z.eq.map(x=>x[1]),ae:Z.xsN?Z.xsS/Z.xsN:0}:null;
+ const t0s=isoD(new Date(LV.t0)),ent=UNIL.filter(e=>e.d>=t0s).sort((a,b)=>a.d<b.d?-1:1),miss={n:0,s:0};
+ const tAfter=d=>{const i=ref.findIndex(x=>isoD(x.d)==d);return i>=0&&i+FCH<ref.length?+ref[i+FCH].d:null};
+ const ser=k=>{let v=cap,prev=[],pg=null;const P=[{t:LV.t0,v,x:null}];for(const e of ent){const L=k=='n'?(e.c==null?[]:e.n):e.s;if(!L)continue;const r=L.length?ledRet(L,e.d):0,t=tAfter(e.d);if(r==null||t==null)break;
+   if(pg&&(new Date(e.d)-new Date(pg))/864e5>9)miss[k]++;pg=e.d;const nw=L.filter(n=>!prev.includes(n)).length,cost=!L.length?(prev.length?fr:0):!prev.length?fr:2*fr*nw/L.length;v*=(1-cost)*(1+r);prev=L;P.push({t,v,x:e.v})}return P};
+ const U=ser('n'),H=ser('s'),G=g&&g.eq.length>1?[{t:LV.t0,v:cap}].concat(g.dts.map((t,i)=>({t:+t,v:g.eq[i]}))):[{t:LV.t0,v:cap}];
+ const ds=[LV.t0].concat(g?g.dts.map(Number):[]),cv=mkCv(ds,[],{cap,fee:0}),I=cv&&!cv.x.some(v=>v==null)?ds.map((t,i)=>({t,v:cv.x[i]})):null;
+ const at=(P,t)=>{let r=null;for(const q of P){if(q.t<=t)r=q;else break}return r},dd=P=>{let k=0,d=0;P.forEach(q=>{k=Math.max(k,q.v);d=Math.max(d,1-q.v/k)});return d};
+ const ae=g?g.ae:0,IM=I?I.map(q=>({t:q.t,v:cap*(1-ae)+ae*q.v})):null;
+ const row=(n,P)=>{if(!P||P.length<2)return`<tr><td>${n}</td><td colspan="4">ממתין לנתונים</td></tr>`;const v=P[P.length-1].v;return`<tr><td>${n}</td><td class="num">${m(v)}</td><td class="num ${v>=cap?'up':'dn'}">${(v>=cap?'+':'')+m(v-cap)}</td><td class="num">${pc(v/cap-1)}</td><td class="num">${pc(-dd(P))}</td></tr>`};
+ const chart=[{n:'מנוע אחוד',c:'#4da3ff',p:U},{n:'מסחר לפי איתותים',c:'#f2b84b',p:G}].concat(I?[{n:'מדד ת"א-125',c:'#9aa6b8',p:I}]:[]);
+ const wr=U.slice(1).map(q=>{const h=at(H,q.t),gg=at(G,q.t),ii=I&&at(I,q.t);return`<tr><td>${f(q.t)}</td><td class="num">${pc(q.v/cap-1)}</td><td class="num">${h?pc(h.v/cap-1):'–'}</td><td class="num">${gg?pc(gg.v/cap-1):'–'}</td><td class="num">${ii?pc(ii.v/cap-1):'–'}</td><td>${q.x||'–'} · ${ver(q.t)}</td></tr>`}).reverse().join('');
+ const er=ev.slice().reverse().slice(0,40).map(e=>`<tr><td>${f(e.t)}</td><td>${e.s=='buy'?'קנייה':'מכירה'}</td><td>${e.k}</td><td>${e.s=='buy'?'איתות קנייה':e.w?'סטופ':'איתות מכירה / יעד'}</td></tr>`).join('');
+ openD(`<h2>סימולציה חיה</h2><p class="sub">התחלה: ${f(LV.t0)} · הון 100,000 ₪ לכל אחד · לפני מס · עמלת מנוע אחוד ${(fr*100).toFixed(2)}%, עמלת איתותים ${(FEE*100).toFixed(2)}%. גרסת הגדרות איתותים נוכחית: ${LV.sv.length}.</p>
+ ${lvChart(chart)}
+ <div class="tbl"><table><thead><tr><th></th><th>שווי</th><th>רווח/הפסד</th><th>תשואה</th><th>ירידה מקס׳</th></tr></thead><tbody>${row('מנוע אחוד',U)}${row('דירוג קבוע (צל)',H)}${row('מסחר לפי איתותים',G)}${row('מדד ת"א-125',I)}${row('מדד מותאם חשיפה ('+Math.round(ae*100)+'%)',IM)}</tbody></table></div>
+ <h3>דוח שבועי מצטבר</h3><div class="tbl" style="max-height:40vh;overflow-y:auto"><table><thead><tr><th>תאריך</th><th>מנוע אחוד</th><th>צל</th><th>איתותים</th><th>מדד</th><th>גרסאות (מנוע · איתותים)</th></tr></thead><tbody>${wr||'<tr><td colspan="6">עוד אין שבוע שהסתיים. הרץ את המנוע האחוד בכל שבוע במסך "מנוע אחוד".</td></tr>'}</tbody></table></div>
+ <h3>עסקאות האיתותים</h3><div class="tbl" style="max-height:30vh;overflow-y:auto"><table><thead><tr><th>תאריך</th><th>פעולה</th><th>מניה</th><th>סיבה</th></tr></thead><tbody>${er||'<tr><td colspan="4">אין עסקאות עדיין.</td></tr>'}</tbody></table></div>
+ <p class="sub">שבועות חסרים ביומן (מעל 9 ימים בין הרצות): מנוע ${miss.n}, צל ${miss.s}. כללי האיתותים: הרצה שבועית, וסטופ בודק כל יום ומוכר בסגירה של יום המסחר הבא; באותו יום המנגנון רץ שוב. הירידה המקסימלית של המנוע האחוד והצל נמדדת על נקודות שבועיות, ושל האיתותים והמדד על נקודות יומיות, ולכן אינן בנות השוואה מדויקת. העסקאות והשווי נשמרים כשהם נוצרים ולא מחושבים מחדש, ולכן שינוי בהגדרות או בכללי האיתותים משפיע רק מהיום והלאה (שינוי הגדרות נרשם כגרסה חדשה).${re?' <b class="dn">נתוני העבר השתנו, ולכן הסימולציה חושבה מחדש מהתחלה.</b>':''}</p>
+ <div class="bar"><button id="lv_up">עדכן הגדרות איתותים מהיום והלאה</button><button id="lv_rs">התחל מחדש</button></div>`);
+ $('lv_up').onclick=()=>{LV.sv.push({t:+ref[ref.length-1].d,S:Object.assign({},PF.str||DEF)});lvSave();openLive()};
+ $('lv_rs').onclick=()=>{if(confirm('למחוק את הסימולציה החיה ולהתחיל מחדש?')){LV=null;lvSave();try{localStorage.removeItem('live:cmp')}catch(e){}openLive()}}}
 function openCmpX(){const P=BTP,fld=(id,l,v)=>`<label class="fl">${l} <input id="${id}" type="number" step="any" value="${v}" style="width:80px;font:inherit"></label>`;
  openD(`<h2>השוואת סימולציות</h2>${demoNote()}<p class="sub">אותה תקופה, אותו הון התחלתי: (1) המסחר האוטומטי לפי האיתותים הרגילים של האפליקציה, עם הכללים שהגדרת בטאב "מסחר אוטומטי", (2) ההמלצות השבועיות של המנוע האחוד, ו-(3) החזקת מדד ת"א-125. מנוע התחזית פועל על מניה אחת בכל פעם ולכן נבדק בטאב "סימולציית מנוע". ההשוואה היא על רווח אחרי עמלות ומס. ההרצה כוללת גם סיכון ואמינות (מונטה קרלו): טווח רווח, סיכוי להפסיד ובדיקה מול בחירה אקראית. זה מוסיף כחצי דקה.</p>
  <div>${fld('x_cap','הון התחלתי (₪)',P.cap)}${fld('x_fee','עמלת המנוע האחוד % לכל כיוון',P.fee)}</div><p class="sub">עמלת המסחר לפי איתותים נקבעת בהגדרות המסחר האוטומטי (${(FEE*100).toFixed(2)}% לכל כיוון).</p><div class="bar"><button id="x_run" class="on">הרץ השוואה</button></div><div id="x_res"></div>`);
@@ -1185,33 +1232,35 @@ function autoStep(){
 
  if(ch){renderList();if(!isHttp()&&SYC)syRun('bg')}liveSnap()}
 const INDC=new WeakMap();function indsC(r){const c=INDC.get(r),l=r[r.length-1].c;if(c&&c.n==r.length&&c.l==l)return c.v;const v=inds(r);INDC.set(r,{n:r.length,l,v});return v}
-function backtest(S,opt){opt=opt||{};const T0=opt.t0==null?-Infinity:opt.t0,T1=opt.t1==null?Infinity:opt.t1;
+function backtest(S0,opt){opt=opt||{};const T0=opt.t0==null?-Infinity:opt.t0,T1=opt.t1==null?Infinity:opt.t1;
  const ks=Object.keys(data).filter(k=>data[k].rows.length>260);if(!ks.length)return null;
  const MKB=opt.mk!==undefined?opt.mk:buildMkt(),I={},ix={},ds=new Set();
  ks.forEach(k=>{I[k]=indsC(data[k].rows);ix[k]=new Map();data[k].rows.forEach((r,i)=>{ix[k].set(+r.d,i);ds.add(+r.d)})});
  const D=[...ds].sort((a,b)=>a-b),px={},pos={},sold={},eq=[],bh=[],ts=[],trd=[],dts=[],xs=[];
- let cash=100000,fees=0,pend=[],d0=-1,sh=null,nTr=0;
+ let cash=100000,fees=0,pend=[],d0=-1,sh=null,nTr=0,ld=-1,dI=-1;
+ const ST0=opt.st0;if(ST0){if(D[ST0.di]!=ST0.t)return{stale:1};cash=ST0.cash;fees=ST0.fees;pend=ST0.pend;d0=ST0.d0;nTr=ST0.nTr;sh={};Object.assign(pos,ST0.pos);Object.assign(sold,ST0.sold);dI=ST0.di}// st0: המשך מחישוב שנשמר, בלי לחשב מחדש ימים קודמים
  const val=()=>cash+Object.keys(pos).reduce((a,k)=>a+pos[k].q*px[k],0);
  D.forEach((t,di)=>{
-  if(t>T1)return;
+  if(t>T1)return;const S=opt.Sv?opt.Sv(t):S0;let rr=false;
   ks.forEach(k=>{const i=ix[k].get(t);if(i!=null)px[k]=I[k].c[i]});
+  if(di<=dI)return;ld=di;
   for(const o of pend){const i=ix[o.k].get(t);if(i==null)continue;const p=I[o.k].c[i];
-   if(o.s=='sell'&&pos[o.k]){const q=pos[o.k],pr=q.q*p*(1-FEE);fees+=q.q*p*FEE;cash+=pr;ts.push(pr>q.q*q.avg);trd.push({k:o.k,hold:i-q.i,ret:pr/(q.q*q.avg)-1});delete pos[o.k];sold[o.k]=di;nTr++}
-   else if(o.s=='buy'&&!pos[o.k]&&Object.keys(pos).length<S.max){const q=Math.floor(Math.min(cash,val()*S.pos/100)/(p*(1+FEE)));if(q>=1){cash-=q*p*(1+FEE);fees+=q*p*FEE;pos[o.k]={q,avg:p*(1+FEE),di,i};nTr++}}}
+   if(o.s=='sell'&&pos[o.k]){const q=pos[o.k],pr=q.q*p*(1-FEE);fees+=q.q*p*FEE;cash+=pr;ts.push(pr>q.q*q.avg);trd.push({k:o.k,hold:i-q.i,ret:pr/(q.q*q.avg)-1});delete pos[o.k];sold[o.k]=di;nTr++;if(o.w)rr=true;if(opt.ev)opt.ev.push({t,k:o.k,s:'sell',w:o.w})}
+   else if(o.s=='buy'&&!pos[o.k]&&Object.keys(pos).length<S.max){const q=Math.floor(Math.min(cash,val()*S.pos/100)/(p*(1+FEE)));if(q>=1){cash-=q*p*(1+FEE);fees+=q*p*FEE;pos[o.k]={q,avg:p*(1+FEE),di,i};nTr++;if(opt.ev)opt.ev.push({t,k:o.k,s:'buy'})}}}
   pend=[];
   if(d0<0&&t>=T0&&ks.some(k=>(ix[k].get(t)||0)>=200))d0=di;
   if(d0>=0){
    if(!sh){sh={};const act=ks.filter(k=>ix[k].has(t));act.forEach(k=>{sh[k]=100000/act.length/(px[k]*(1+FEE))})}
-   const buys=[];
+   const buys=[],dec=!opt.wk||opt.wk.has(t)||rr;// opt.wk: ימי הרצה שבועיים; סטופ/יעד פועלים כל יום, ויום אחרי סטופ המנגנון רץ שוב
    ks.forEach(k=>{const i=ix[k].get(t);if(i==null)return;const sg=sigAt(I[k],i,MKB&&MKB.on(t)),h=pos[k];
-    if(h){const p=I[k].c[i];if(p<=h.avg*(1-S.stop/100)||(S.take>0&&p>=h.avg*(1+S.take/100))||(sg.act=='מכירה'&&di-h.di>=S.hold))pend.push({k,s:'sell'})}
-    else if(i>=200&&(sold[k]==null||di-sold[k]>=S.cool)){const bs=sg.act=='קנייה';if(opt.cnt){opt.cnt.e++;if(bs)opt.cnt.b++}if(opt.rq!=null?opt.rng()<opt.rq:bs)buys.push({k,sc:opt.rq!=null?opt.rng():sg.sc})}});
+    if(h){const p=I[k].c[i],st=p<=h.avg*(1-S.stop/100);if(st||(S.take>0&&p>=h.avg*(1+S.take/100))||(dec&&sg.act=='מכירה'&&di-h.di>=S.hold))pend.push({k,s:'sell',w:st})}
+    else if(dec&&i>=200&&(sold[k]==null||di-sold[k]>=S.cool)){const bs=sg.act=='קנייה';if(opt.cnt){opt.cnt.e++;if(bs)opt.cnt.b++}if(opt.rq!=null?opt.rng()<opt.rq:bs)buys.push({k,sc:opt.rq!=null?opt.rng():sg.sc})}});
    buys.sort((a,b)=>b.sc-a.sc).forEach(b=>pend.push({k:b.k,s:'buy'}));
    {const v=val();xs.push((v-cash)/v);eq.push(v)}dts.push(t);bh.push(Object.keys(sh).reduce((a,k)=>a+sh[k]*px[k],0))}});
  if(!eq.length)return null;
  const mdd=a=>{let pk=a[0],m=0;a.forEach(v=>{pk=Math.max(pk,v);m=Math.min(m,v/pk-1)});return m*100},last=eq[eq.length-1],bl=bh[bh.length-1];
  const ae=xs.reduce((a,b)=>a+b,0)/xs.length,bhm=bh.map(v=>100000*(1-ae)+ae*v);
- return{ae,bhm,bhmRet:(bhm[bhm.length-1]/100000-1)*100,d0:new Date(D[d0]),d1:new Date(dts[dts.length-1]),trd,dts,eq,bh,final:last,ret:(last/100000-1)*100,bhRet:(bl/100000-1)*100,mdd:mdd(eq),bmdd:mdd(bh),nTr,closed:ts.length,win:ts.length?ts.filter(Boolean).length/ts.length*100:null,fees,open:Object.keys(pos).length}}
+ return{st:{di:ld,t:D[ld],cash,pos,sold,pend,fees,nTr,d0},xsS:xs.reduce((a,b)=>a+b,0),xsN:xs.length,ae,bhm,bhmRet:(bhm[bhm.length-1]/100000-1)*100,d0:new Date(D[d0]),d1:new Date(dts[dts.length-1]),trd,dts,eq,bh,final:last,ret:(last/100000-1)*100,bhRet:(bl/100000-1)*100,mdd:mdd(eq),bmdd:mdd(bh),nTr,closed:ts.length,win:ts.length?ts.filter(Boolean).length/ts.length*100:null,fees,open:Object.keys(pos).length}}
 function btSVG(a,b){const N=a.length,st=Math.max(1,Math.floor(N/300)),lo=Math.min(...a,...b),hi=Math.max(...a,...b),sp=hi-lo||1;
  const pl=s=>{const o=[];for(let i=0;i<N;i+=st)o.push(i);if(o[o.length-1]!=N-1)o.push(N-1);return o.map(i=>(i/(N-1||1)*600).toFixed(1)+','+(150-(s[i]-lo)/sp*140).toFixed(1)).join(' ')};
  return`<svg viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:150px;direction:ltr"><polyline fill="none" stroke="var(--hold)" stroke-width="1.5" points="${pl(b)}"/><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${pl(a)}"/></svg><p class="sub">כחול: המסחר לפי האיתותים · צהוב: קנייה והחזקה במשקל שווה</p>`}
@@ -1439,7 +1488,7 @@ $('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.datas
 addEventListener('resize',draw);
 window.TASE_DATA&&Object.keys(window.TASE_DATA.stocks).length?loadReal(window.TASE_DATA):loadDemo();
 /* ===== סנכרון בין מכשירים: Gist סודי; המפתח נשמר רק במכשיר הזה ===== */
-const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1','agent:lim'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
+const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1','agent:lim','live:cmp'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
 const syK=k=>SYU.includes(k)||SYL.includes(k)||k.startsWith('fl:');
 const syLS=Storage.prototype.setItem,syRd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let SYX={mine:null,blk:'',hb:0,ok:0},SYC=syRd('sync:cfg'),SYT=syRd('sync:ts')||{},SYS={st:SYC?'ok':'off',msg:'',pend:false,busy:false,tm:0,wait:'',wt:0};
