@@ -41,6 +41,10 @@ jobs:
           else
             echo "Using the initial data.js from the repo"
           fi
+          # monthly index check state (published with the site); missing on the first run
+          for f in index_check.json tickers_extra.txt reports_summary.json; do
+            curl -fsSL --max-time 30 "${{ steps.pages.outputs.base_url }}/$f" -o "$f.tmp" && mv "$f.tmp" "$f" || rm -f "$f.tmp"
+          done
 
       - uses: actions/setup-python@v5
         with:
@@ -48,6 +52,27 @@ jobs:
           cache: pip
 
       - run: pip install -r requirements.txt
+
+      # TA-125 membership check: first run of each calendar month (check_index.py --need says if it is due). A failure never blocks the rest.
+      - name: Index membership check (monthly)
+        continue-on-error: true
+        run: |
+          if python check_index.py --need; then
+            pip install playwright
+            playwright install --with-deps chromium
+            python check_index.py
+          fi
+
+      # weekly financial-report summaries from Maya (no AI, template text): only in the after-close run, on manual runs and on push
+      - name: Financial report summaries (weekly)
+        if: github.event_name != 'schedule' || github.event.schedule == '15 16 * * 1-5'
+        continue-on-error: true
+        run: |
+          if python fetch_reports.py --need; then
+            pip install playwright
+            playwright install --with-deps chromium
+            python fetch_reports.py
+          fi
 
       # if Yahoo blocks the run this step fails (email alert) but the site is still published with the previous data
       - name: Fetch data
@@ -69,6 +94,9 @@ jobs:
           mkdir _site
           cp index.html manifest.webmanifest sw.js icon-*.png data.js _site/
           [ -f tickers_report.txt ] && cp tickers_report.txt _site/ || true
+          [ -f index_check.json ] && cp index_check.json _site/ || true
+          [ -f tickers_extra.txt ] && cp tickers_extra.txt _site/ || true
+          [ -f reports_summary.json ] && cp reports_summary.json _site/ || true
           [ -d intraday ] && cp -r intraday _site/ || true
           [ -f intraday_report.txt ] && cp intraday_report.txt _site/ || true
 
