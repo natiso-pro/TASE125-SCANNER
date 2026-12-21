@@ -95,7 +95,7 @@ body{padding:0}
   <div class="bar" id="ovl"></div>
   <div id="fr"><div id="side"><div class="ic" id="info"></div><div class="ic" id="fc" hidden></div></div><div id="cvw"><div id="tip"></div><canvas id="cv"></canvas></div><svg id="ar" aria-hidden="true"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--ink)"/></marker></defs><line id="al" style="stroke:var(--ink)" stroke-width="1.6" marker-end="url(#ah)"/></svg></div>
   <div id="mpw" style="display:none"><div class="b" style="margin-top:10px">פרופיל שוק (Market Profile)</div><div class="bar" id="mpb"></div><canvas id="mp"></canvas><div id="mpt" class="sub"></div></div>
-  <div id="why"></div>
+  <div id="why"></div><div id="rsum"></div>
  </div>
 </div>
 <p class="note">הנתונים מתעדכנים אוטומטית כשהסורק פתוח דרך השרת המקומי (הקיצור או start.bat): ההיסטוריה נמשכת בעת הפתיחה ובכל כמה שעות, והמחיר העדכני ברציפות. הנתונים נמשכים מ-Yahoo Finance (מקור לא רשמי, בדרך כלל באיחור של עד 15 דקות או סוף יום). מכפיל הרווח הוא על בסיס 12 חודשים אחרונים; מניה בהפסד מוצגת עם מקף. האיתותים הם כלי עזר טכני ואינם ייעוץ השקעות.</p>
@@ -176,7 +176,15 @@ let DREP=[];
 function repairRows(R,k){const o=fixUnits(R),x=[];if(o.length&&o[0][1]!==R[0][1])DREP.push({k,t:'יחידות (אגורות/שקלים)'});
  for(let i=0;i<o.length;i++){const p=x.length?x[x.length-1][1]:0,c=o[i][1],n=o[i+1]?o[i+1][1]:0;
   if(p>0&&c>0&&n>0&&(c/p<.5||c/p>2)&&n/p>.8&&n/p<1.25){DREP.push({k,t:'מחיר חריג בשורה אחת',d:o[i][0]});continue}x.push(o[i])}return x}
-function loadReal(D){real=true;DREP=[];IDXR=D.index&&D.index.rows&&D.index.rows.length>200?D.index.rows.map(r=>{const q=r[0].split('-');return[+new Date(+q[0],+q[1]-1,+q[2]),r[1]]}):null;FX=D.fx>0?+D.fx:null;data={};for(const k in D.stocks){const q=D.stocks[k];if(q.rows.length<30)continue;data[k]={sym:q.sym,pe:q.pe,fin:q.fin,rows:repairRows(q.rows,k).map(r=>{const t=r[0].split('-');return{d:new Date(+t[0],+t[1]-1,+t[2]),c:r[1],v:r[2],o:r[3],h:r[4],l:r[5]}})}}$('src').textContent='נתונים אמיתיים · עודכן '+D.updated.replace('T',' ').slice(0,16)+(DREP.length?' · תוקנו '+DREP.length+' בעיות בנתונים':'');if(DREP.length)console.warn('תיקוני נתונים',JSON.stringify(DREP));init();setTimeout(peCheck,0);setTimeout(()=>{flSync().then(fcAuto)},3000);setTimeout(()=>{let d='';try{d=localStorage.getItem('fc:scan')||''}catch(e){}if(d!=isoD(new Date()))fcScan(true)},9000)}
+let IDX=null,IPEND=new Set();// דוח הרכב חודשי מהענן (data.js.idx); ניירות חדשים במדד ממתינים לאישור ולא נכנסים לנתונים
+function openIdx(){const I=IDX;if(!I){openD('<h2>בדיקת הרכב מדד</h2><p class="sub">אין עדיין דוח. הבדיקה רצה בענן בהרצה הראשונה של כל חודש.</p>');return}
+ let ok=[];try{ok=JSON.parse(localStorage.getItem('idx:ok'))||[]}catch(e){}
+ const L=(a,f)=>a&&a.length?a.map(f).join('<br>'):'אין',sec=(t,b)=>`<tr><td>${t}</td><td>${b}</td></tr>`;
+ openD(`<h2>בדיקת הרכב מדד ת"א-125</h2><p class="sub">נבדק ${(I.checked||'').replace('T',' ').slice(0,16)||'–'}. ${I.err?`<b class="dn">הבדיקה האחרונה נכשלה: ${I.err}</b>`:''}</p>
+ <div class="tbl"><table><tbody>${sec('ניירות בבורסה',I.total||'–')}${sec('יצאו מהמדד',L(I.removed,x=>x.name))}${sec('נכנסו למדד',L(I.added,x=>x.name+' '+(ok.includes(x.name)?'(אושר)':`<button class="ia" data-n="${x.name}">אשר כניסה להמלצות</button>`)))}${sec('בלי נתוני מחיר',L(I.noData,x=>x))}${sec('נתונים לא עדכניים',L(I.stale,x=>x))}</tbody></table></div>
+ <p class="sub">נייר שנכנס למדד נטען לנתונים אך לא נכנס לדירוג ולהמלצות עד אישור (ייכנס אחרי רענון הדף). ניירות שיצאו מהמדד נשארים במערכת ללא שינוי.</p>`);
+ document.querySelectorAll('.ia').forEach(b=>b.onclick=()=>{ok.push(b.dataset.n);try{localStorage.setItem('idx:ok',JSON.stringify(ok))}catch(e){}openIdx()})}
+function loadReal(D){real=true;DREP=[];IDXR=D.index&&D.index.rows&&D.index.rows.length>200?D.index.rows.map(r=>{const q=r[0].split('-');return[+new Date(+q[0],+q[1]-1,+q[2]),r[1]]}):null;FX=D.fx>0?+D.fx:null;IDX=D.idx||null;{let ok=[];try{ok=JSON.parse(localStorage.getItem('idx:ok'))||[]}catch(e){}IPEND=new Set(IDX?(IDX.added||[]).map(x=>x.name).filter(n=>!ok.includes(n)):[])}data={};for(const k in D.stocks){const q=D.stocks[k];if(q.rows.length<30||IPEND.has(k))continue;data[k]={sym:q.sym,pe:q.pe,fin:q.fin,rows:repairRows(q.rows,k).map(r=>{const t=r[0].split('-');return{d:new Date(+t[0],+t[1]-1,+t[2]),c:r[1],v:r[2],o:r[3],h:r[4],l:r[5]}})}}$('src').textContent='נתונים אמיתיים · עודכן '+D.updated.replace('T',' ').slice(0,16)+(DREP.length?' · תוקנו '+DREP.length+' בעיות בנתונים':'');if(IDX){let b=$('idxb');if(!b){$('src').insertAdjacentHTML('afterend',' <button id="idxb" style="font:inherit;padding:1px 8px"></button>');b=$('idxb');b.onclick=openIdx}b.textContent='בדיקת הרכב מדד'+(IDX.ok?' ✓':' ⚠')+(IPEND.size?' · '+IPEND.size+' ממתינות לאישור':'')}if(DREP.length)console.warn('תיקוני נתונים',JSON.stringify(DREP));init();setTimeout(peCheck,0);setTimeout(()=>{flSync().then(fcAuto)},3000);setTimeout(()=>{let d='';try{d=localStorage.getItem('fc:scan')||''}catch(e){}if(d!=isoD(new Date()))fcScan(true)},9000)}
 function init(){mkv++;for(const k in data)data[k].a=null;sel=Object.keys(data)[0];buildCtl();renderList();draw()}
 function A(k){const s=data[k];return s.a||(s.a=analyze(s.rows))}
 function buildCtl(){
@@ -223,10 +231,12 @@ let LFS=false;
 function setLFS(v){LFS=v;$('lpn').classList.toggle('fs',v);document.body.style.overflow=v?'hidden':'';$('lfb').innerHTML=FSI[v?1:0];$('lfb').title=$('lfb').ariaLabel=v?'הקטנה (Esc)':'הגדלה למסך מלא';if(v)$('lpn').scrollTop=0}
 function setFS(v){FS=v;$('cpn').classList.toggle('fs',v);document.body.style.overflow=v?'hidden':'';$('fsb').innerHTML=FSI[v?1:0];$('fsb').title=$('fsb').ariaLabel=v?'הקטנה (Esc)':'הגדלה למסך מלא';if(v)$('cpn').scrollTop=0;draw()}
 $('fsb').onclick=()=>setFS(!FS);$('lfb').onclick=()=>setLFS(!LFS);$('lfb').innerHTML=FSI[0];$('lfb').title=$('lfb').ariaLabel='הגדלה למסך מלא';addEventListener('keydown',e=>{if(e.key=='Escape'&&FS)setFS(false);if(e.key=='Escape'&&LFS)setLFS(false)});$('fsb').innerHTML=FSI[0];$('fsb').title=$('fsb').ariaLabel='הגדלה למסך מלא';
+function repSum(){const R=window.TASE_DATA&&TASE_DATA.rep,e=$('rsum');if(!e)return;const x=R&&R.items&&R.items[sel];// תמצית דוח אחרון מהענן (fetch_reports.py), מתחת לתיבת המניה
+ e.innerHTML=!R?'':!x?'<p class="sub">אין תמצית דוח למניה הזו.</p>':`<div class="b" style="margin-top:10px">תמצית דוח אחרון · ${x.co} · ${x.period}</div><ul>${x.lines.map(l=>`<li>${l}</li>`).join('')}</ul><div class="sub">${x.next?'הדוח הבא: '+x.next+'. ':''}נוצר אוטומטית מנתוני מאיה (${(R.updated||'').slice(0,10)}), בלי AI, ואינו המלצה.</div>`}
 function draw(){
  const s=data[sel];if(!s)return;const a=A(sel),cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
  $('ttl').innerHTML=`${sel} <span class="${a.act}">· ${a.act}</span> <span class="sub" style="margin:0">מכפיל רווח: ${fpe(s.pe)}</span>`;
- $('why').innerHTML='<ul>'+a.f.map(x=>`<li>${x[1]}</li>`).join('')+'</ul>';
+ $('why').innerHTML='<ul>'+a.f.map(x=>`<li>${x[1]}</li>`).join('')+'</ul>';repSum();
  const all=agg(s.rows,res),cl=all.map(x=>x.c),m20=sma(cl,20),m50=sma(cl,50),zz=ZM[res]||{n:LIM[res],off:0},zn=Math.max(Math.min(10,all.length),Math.min(all.length,zz.n)),end=Math.max(zn,all.length-Math.max(0,zz.off)),from=Math.max(0,end-zn);ALLN=all.length;FROMV=from;
  view=all.slice(from,end);const c=view.map(x=>x.c),n=c.length,m2=m20.slice(from,end),m5=m50.slice(from,end);
  const cv=$('cv');cv.style.height=((FS?Math.max(320,innerHeight-330):320)+((ov.rsi?1:0)+(ov.macd?1:0))*100)+'px';const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;
@@ -983,6 +993,9 @@ function openLive(){
  const ds=[LV.t0].concat(g?g.dts.map(Number):[]),cv=mkCv(ds,[],{cap,fee:0}),I=cv&&!cv.x.some(v=>v==null)?ds.map((t,i)=>({t,v:cv.x[i]})):null;
  const at=(P,t)=>{let r=null;for(const q of P){if(q.t<=t)r=q;else break}return r},dd=P=>{let k=0,d=0;P.forEach(q=>{k=Math.max(k,q.v);d=Math.max(d,1-q.v/k)});return d};
  const ae=g?g.ae:0,IM=I?I.map(q=>({t:q.t,v:cap*(1-ae)+ae*q.v})):null;
+ const pe=ent[ent.length-1],pr=(L,d)=>{if(!L||!L.length)return 0;const v=L.map(n=>{const rr=data[n]&&data[n].rows,i=rr?rr.findIndex(x=>isoD(x.d)==d):-1;return i>=0&&i<rr.length-1?rr[rr.length-1].c/rr[i].c-1:null}).filter(x=>x!=null);return v.length==L.length?v.reduce((a,x)=>a+x,0)/v.length:null},
+  pp=(P,t)=>{const q=at(P,t);return q&&P.length>1?pc(P[P.length-1].v/q.v-1):'–'},
+  ip=pe&&!tAfter(pe.d)?(()=>{const te=+ref.find(x=>isoD(x.d)==pe.d).d,u=pr(pe.c==null?[]:pe.n,pe.d),h=pr(pe.s,pe.d);return`<tr><td>${f(te)} <b>בתהליך</b></td><td class="num">${u==null?'–':pc(u)}</td><td class="num">${h==null?'–':pc(h)}</td><td class="num">${pp(G,te)}</td><td class="num">${I?pp(I,te):'–'}</td><td>${pe.v||'–'} · ${ver(te)}</td></tr>`})():'';
  const row=(n,P)=>{if(!P||P.length<2)return`<tr><td>${n}</td><td colspan="4">ממתין לנתונים</td></tr>`;const v=P[P.length-1].v;return`<tr><td>${n}</td><td class="num">${m(v)}</td><td class="num ${v>=cap?'up':'dn'}">${(v>=cap?'+':'')+m(v-cap)}</td><td class="num">${pc(v/cap-1)}</td><td class="num">${pc(-dd(P))}</td></tr>`};
  const chart=[{n:'מנוע אחוד',c:'#4da3ff',p:U},{n:'מסחר לפי איתותים',c:'#f2b84b',p:G}].concat(I?[{n:'מדד ת"א-125',c:'#9aa6b8',p:I}]:[]);
  const wr=U.slice(1).map(q=>{const h=at(H,q.t),gg=at(G,q.t),ii=I&&at(I,q.t);return`<tr><td>${f(q.t)}</td><td class="num">${pc(q.v/cap-1)}</td><td class="num">${h?pc(h.v/cap-1):'–'}</td><td class="num">${gg?pc(gg.v/cap-1):'–'}</td><td class="num">${ii?pc(ii.v/cap-1):'–'}</td><td>${q.x||'–'} · ${ver(q.t)}</td></tr>`}).reverse().join('');
@@ -990,7 +1003,7 @@ function openLive(){
  openD(`<h2>סימולציה חיה</h2><p class="sub">התחלה: ${f(LV.t0)} · הון 100,000 ₪ לכל אחד · לפני מס · עמלת מנוע אחוד ${(fr*100).toFixed(2)}%, עמלת איתותים ${(FEE*100).toFixed(2)}%. גרסת הגדרות איתותים נוכחית: ${LV.sv.length}.</p>
  ${lvChart(chart)}
  <div class="tbl"><table><thead><tr><th></th><th>שווי</th><th>רווח/הפסד</th><th>תשואה</th><th>ירידה מקס׳</th></tr></thead><tbody>${row('מנוע אחוד',U)}${row('דירוג קבוע (צל)',H)}${row('מסחר לפי איתותים',G)}${row('מדד ת"א-125',I)}${row('מדד מותאם חשיפה ('+Math.round(ae*100)+'%)',IM)}</tbody></table></div>
- <h3>דוח שבועי מצטבר</h3><div class="tbl" style="max-height:40vh;overflow-y:auto"><table><thead><tr><th>תאריך</th><th>מנוע אחוד</th><th>צל</th><th>איתותים</th><th>מדד</th><th>גרסאות (מנוע · איתותים)</th></tr></thead><tbody>${wr||'<tr><td colspan="6">עוד אין שבוע שהסתיים. הרץ את המנוע האחוד בכל שבוע במסך "מנוע אחוד".</td></tr>'}</tbody></table></div>
+ <h3>דוח שבועי מצטבר</h3><div class="tbl" style="max-height:40vh;overflow-y:auto"><table><thead><tr><th>תאריך</th><th>מנוע אחוד</th><th>צל</th><th>איתותים</th><th>מדד</th><th>גרסאות (מנוע · איתותים)</th></tr></thead><tbody>${ip}${wr||'<tr><td colspan="6">עוד אין שבוע שהסתיים. הרץ את המנוע האחוד בכל שבוע במסך "מנוע אחוד".</td></tr>'}</tbody></table></div>
  <h3>עסקאות האיתותים</h3><div class="tbl" style="max-height:30vh;overflow-y:auto"><table><thead><tr><th>תאריך</th><th>פעולה</th><th>מניה</th><th>סיבה</th></tr></thead><tbody>${er||'<tr><td colspan="4">אין עסקאות עדיין.</td></tr>'}</tbody></table></div>
  <p class="sub">שבועות חסרים ביומן (מעל 9 ימים בין הרצות): מנוע ${miss.n}, צל ${miss.s}. כללי האיתותים: הרצה שבועית, וסטופ בודק כל יום ומוכר בסגירה של יום המסחר הבא; באותו יום המנגנון רץ שוב. הירידה המקסימלית של המנוע האחוד והצל נמדדת על נקודות שבועיות, ושל האיתותים והמדד על נקודות יומיות, ולכן אינן בנות השוואה מדויקת. העסקאות והשווי נשמרים כשהם נוצרים ולא מחושבים מחדש, ולכן שינוי בהגדרות או בכללי האיתותים משפיע רק מהיום והלאה (שינוי הגדרות נרשם כגרסה חדשה).${re?' <b class="dn">נתוני העבר השתנו, ולכן הסימולציה חושבה מחדש מהתחלה.</b>':''}</p>
  <div class="bar"><button id="lv_up">עדכן הגדרות איתותים מהיום והלאה</button><button id="lv_rs">התחל מחדש</button></div>`);
@@ -1488,7 +1501,7 @@ $('th').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.datas
 addEventListener('resize',draw);
 window.TASE_DATA&&Object.keys(window.TASE_DATA.stocks).length?loadReal(window.TASE_DATA):loadDemo();
 /* ===== סנכרון בין מכשירים: Gist סודי; המפתח נשמר רק במכשיר הזה ===== */
-const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1','agent:lim','live:cmp'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last'];
+const APPV='2026-12-08',SYF='tase-sync.json',SYD='TASE125-SYNC',SYU=['fc:w2','fc:reg','fc:btn','uni:led','pf1','agent:lim','live:cmp'],SYL=['auto','fc:liq','fc:ap','cmpx:last','wk:last','idx:ok'];
 const syK=k=>SYU.includes(k)||SYL.includes(k)||k.startsWith('fl:');
 const syLS=Storage.prototype.setItem,syRd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let SYX={mine:null,blk:'',hb:0,ok:0},SYC=syRd('sync:cfg'),SYT=syRd('sync:ts')||{},SYS={st:SYC?'ok':'off',msg:'',pend:false,busy:false,tm:0,wait:'',wt:0};

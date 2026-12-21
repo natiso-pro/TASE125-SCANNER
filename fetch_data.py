@@ -344,6 +344,10 @@ def main():
     args = ap.parse_args()
     base = args.dir
     tickers = read_tickers(os.path.join(base, "tickers.txt"))
+    extra = os.path.join(base, "tickers_extra.txt")   # ניירות שנכנסו למדד (check_index.py): נטענים לנתונים, האפליקציה מחזיקה אותם בצד עד אישור
+    if os.path.exists(extra):
+        have = {v for _, v in tickers}
+        tickers += [t for t in read_tickers(extra) if t[1] not in have]
     data_path = os.path.join(base, "data.js")
     old = load_data_js(data_path)
     prev = old.get("stocks", {})
@@ -456,6 +460,12 @@ def main():
     ordered.update({k: v for k, v in stocks.items() if k not in ordered})
     fx = fetch_fx() or old.get("fx")
     out = {"updated": now_il(), "full": full_stamp or now_il(), "fx": fx, "stocks": ordered, "index": fetch_index(old)}
+    for key, fn in (("idx", "index_check.json"), ("rep", "reports_summary.json")):   # דוחות מהענן (check_index.py, fetch_reports.py) נשלחים לאפליקציה בתוך data.js
+        try:
+            with open(os.path.join(base, fn), encoding="utf-8") as f:
+                out[key] = json.load(f)
+        except Exception:  # noqa: BLE001
+            pass
     write_data_js(data_path, out)
 
     with open(os.path.join(base, "tickers_report.txt"), "w", encoding="utf-8") as f:
