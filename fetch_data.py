@@ -460,7 +460,7 @@ def main():
     ordered.update({k: v for k, v in stocks.items() if k not in ordered})
     fx = fetch_fx() or old.get("fx")
     out = {"updated": now_il(), "full": full_stamp or now_il(), "fx": fx, "stocks": ordered, "index": fetch_index(old)}
-    for key, fn in (("idx", "index_check.json"), ("rep", "reports_summary.json")):   # דוחות מהענן (check_index.py, fetch_reports.py) נשלחים לאפליקציה בתוך data.js
+    for key, fn in (("idx", "index_check.json"), ("rep", "reports_summary.json"), ("ag", "agent_notes.json")):   # דוחות מהענן (check_index.py, fetch_reports.py) נשלחים לאפליקציה בתוך data.js
         try:
             with open(os.path.join(base, fn), encoding="utf-8") as f:
                 out[key] = json.load(f)
