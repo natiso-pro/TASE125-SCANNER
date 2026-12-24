@@ -1616,7 +1616,11 @@ if(!AG)fetch('agent_notes.json',{cache:'no-cache'}).then(r=>r.ok?r:fetch('https:
 const agE=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const AGS={red:['▲ דגל אדום','agr'],ev:['◆ אירוע צפוי','age'],ok:['✓ תקין','ago']};
 function agFresh(){return AG&&AG.run&&(Date.now()-new Date(AG.run))<8*864e5}
-function agFill(){const box=document.querySelector('#w_res .wks');if(!box)return;const ok=agFresh(),it=ok&&AG.items||{};let pick=null,first=null;
+function agFill(){let box=document.querySelector('#w_res .wks');
+ if(!box){/* המלצה שנשמרה לפני העדכון (טבלה ישנה): משדרגים אותה במקום, בלי להריץ שוב */const t=[...document.querySelectorAll('#w_res .tbl')].find(d=>{const h=d.querySelectorAll('thead th');return h.length>1&&h[0].textContent.trim()=='מניה'&&h[1].textContent.trim()=='המלצה'});if(!t)return;
+  t.classList.add('wks');t.querySelector('thead tr').insertAdjacentHTML('beforeend','<th>סוכן</th>');
+  t.querySelectorAll('tbody tr').forEach(tr=>{const c=tr.cells[0],k=c.textContent.trim();tr.dataset.k=k;c.innerHTML=`<button class="agp" data-k="${agE(k)}">${agE(k)}</button>`;tr.insertAdjacentHTML('beforeend','<td class="ag"></td>')});
+  if(!$('w_ag'))t.insertAdjacentHTML('afterend','<div id="w_ag"></div>');box=t}const ok=agFresh(),it=ok&&AG.items||{};let pick=null,first=null;
  box.querySelectorAll('tbody tr').forEach(tr=>{const k=tr.dataset.k,x=it[k],c=tr.querySelector('.ag');if(!first)first=k;if(x&&!pick&&(x.st=='red'||x.st=='ev'))pick=k;if(c){const S=x&&AGS[x.st];c.innerHTML=S?`<span class="${S[1]}">${S[0]}</span>`:'<span class="sub">—</span>'}});
  const rs=box.querySelectorAll('tbody tr'),th=box.querySelector('thead');if(rs.length>5&&rs[0].offsetHeight)box.style.maxHeight=(th.offsetHeight+[...rs].slice(0,5).reduce((a,r)=>a+r.offsetHeight,0)+2)+'px';
  agShow(pick||first)}
