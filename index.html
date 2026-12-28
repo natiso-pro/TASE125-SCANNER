@@ -46,7 +46,7 @@ details{border:1px solid var(--line);border-radius:8px;margin:4px 0;background:v
 #mp{height:300px}
 #tip{font-size:12px;color:var(--mut);margin:0 0 4px}
 ul{margin:6px 0 0;padding:0 18px}li{margin:2px 0}
-.tbl{overflow-x:auto}.lvs thead th{position:sticky;top:0;background:var(--card)}.note{font-size:12px;color:var(--mut);margin-top:8px}
+.tbl{overflow-x:auto}.lvs thead th{position:sticky;top:0;background:var(--card)}.agtag{background:var(--acc,#4da3ff);color:#06101c;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700;margin-inline-start:4px}.note{font-size:12px;color:var(--mut);margin-top:8px}
 .mut{color:var(--mut);font-size:13px}#sy.ok{color:var(--buy)}#sy.er{color:var(--sell)}#sy.sy{color:var(--hold)}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(680px,calc(100% - 24px));max-height:85vh;padding:14px 16px}
 dialog::backdrop{background:#0008}dialog h2{font-size:18px;margin:0 0 6px}dialog h3{font-size:15px;margin:14px 0 4px}dialog p{margin:4px 0}
@@ -106,7 +106,7 @@ body{padding:0}
  <div id="vb2"></div></div>
 <div id="v3" hidden><h1>סימולציות</h1><p class="sub">כסף מדומה בלבד. שום פעולה כאן לא מתבצעת בבנק או בברוקר.</p>
  <div class="bar" id="t3"></div><div id="vb3"></div></div>
-<div id="v5" hidden><h1>המלצה שבועית</h1><p class="sub">קנייה, מכירה או המתנה לכל מניה, לפי המודל שניצח בהשוואת הסימולציות. אין כאן ייעוץ השקעות.</p><div class="bar"><button id="w_run" class="on">הרץ השוואה וקבל המלצה</button></div><div id="w_res"></div></div>
+<div id="v5" hidden><h1>המלצה שבועית</h1><p class="sub">קנייה, מכירה או המתנה לכל מניה, לפי המודל שניצח בהשוואת הסימולציות. אין כאן ייעוץ השקעות.</p><div class="bar"><button id="w_run" class="on">הרץ השוואה וקבל המלצה</button><button id="w_ag">סקירת סוכן AI</button></div><div id="w_res"></div></div>
 <div id="v4" hidden><h1>הסברים</h1><div id="vb4"></div></div>
 </div></div>
 <dialog id="sdlg"><div id="sbody"></div><div class="bar"><button id="sx">סגירה</button></div></dialog><dialog id="dlg"><div id="dbody"></div><div class="bar"><button id="dx">סגירה</button></div></dialog>
@@ -1629,11 +1629,23 @@ function wkRun(){const P=BTP,cap=P.cap,fee=P.fee,out=$('w_res');out.innerHTML='<
   const html=`<h3>המלצה לשבוע הבא (נתונים עד ${U.last})</h3><p class="b ${w?'up':'dn'}">${w?'המודל המנצח: '+w.n+' ('+m(w.pnl)+' ב-'+WKN+' השבועות האחרונים אחרי עמלות). קנייה: '+cnt('קנייה')+' · מכירה: '+cnt('מכירה')+' · המתנה: '+cnt('המתנה')+'.':'אף מודל לא רווח ב-'+WKN+' השבועות האחרונים באופן מובהק, ולכן כל המניות במצב המתנה.'}</p>
   <div class="tbl"><table><thead><tr><th>מודל</th><th>רווח ב-${WKN} השבועות האחרונים</th><th>מובהקות (t)</th><th>עבר סף (רווח, t ≥ 1.65)</th></tr></thead><tbody>${W.map(x=>`<tr><td>${x.n}${w&&x.id==w.id?' <b>(מנצח)</b>':''}</td><td class="num ${x.pnl>=0?'up':'dn'}">${m(x.pnl)}</td><td class="num">${x.t.toFixed(2)}</td><td>${x.ok?'כן':'לא'}</td></tr>`).join('')}</tbody></table></div>
   <h3>בדיקת קנייה, מכירה והמתנה (אימון ומבחן)</h3>${V?`<div class="tbl"><table><thead><tr><th>סוג המלצה</th><th>שבועות במבחן</th><th>עודף ממוצע לשבוע</th><th>t</th><th>תוצאה</th></tr></thead><tbody>${vt}</tbody></table></div><p class="sub">הפער הנדרש בין הסיכוי לעלייה לסיכוי לירידה נבחר באימון (${V.nTr} שבועות): ${(V.m*100).toFixed(0)} נקודות אחוז, והבדיקה היא על ${V.nTe} השבועות האחרונים שלא השתתפו בבחירה. סוג המלצה שלא עבר הופך להמתנה. המסחר לפי איתותים נבדק בהשוואת הסימולציות ולא כאן.</p>`:'<p class="dn">אין מספיק שבועות היסטוריים לבדיקה (נדרשים 40), ולכן כל ההמלצות הן המתנה.</p>'}
-  <div class="tbl lvs" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>מניה</th><th>המלצה</th><th>סיכוי לעלייה מעל 1%</th><th>סיכוי לירידה מעל 1%</th><th>מקור</th></tr></thead><tbody>${recs.map(x=>`<tr><td>${x.k}</td><td class="${x.rec=='קנייה'?'up':x.rec=='מכירה'?'dn':''} b">${x.rec}</td><td class="num">${pc(x.up)}</td><td class="num">${pc(x.dn)}</td><td>${x.src}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbl lvs" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>מניה</th><th>המלצה</th><th>סיכוי לעלייה מעל 1%</th><th>סיכוי לירידה מעל 1%</th><th>מקור</th></tr></thead><tbody>${recs.map(x=>`<tr><td>${x.k}${agHas(x.k)?' <span class="agtag">סוכן</span>':''}</td><td class="${x.rec=='קנייה'?'up':x.rec=='מכירה'?'dn':''} b">${x.rec}</td><td class="num">${pc(x.up)}</td><td class="num">${pc(x.dn)}</td><td>${x.src}</td></tr>`).join('')}</tbody></table></div>
   <p class="sub">איך זה מחושב: ההשוואה מריצה את המנוע האחוד ואת המסחר לפי איתותים על אותה תקופה. המנצח הוא בעל הרווח הגבוה ביותר ב-${WKN} השבועות האחרונים (אחרי עמלות), ובתנאי שהרווח חיובי ומובהק (t ≥ 1.65); אחרת הכול המתנה. המנצח קובע מי מועמד לקנייה (מנוע אחוד: הרשימה השבועית; מסחר לפי איתותים: האיתות עצמו). הסיכויים לעלייה או לירידה מעל 1% בשבוע הם של מנוע התחזית של כל מניה. קנייה למניה שנבחרה כשהסיכוי לעלייה גבוה מהסיכוי לירידה בלפחות הפער שנבחר באימון; מכירה למניה שלא נבחרה כשהסיכוי לירידה גבוה בלפחות אותו פער. לפני כן נבדק על היסטוריה שלא השתתפה בבחירה (70% אימון, 30% מבחן) שכל סוג המלצה עבד: קנייה עקפה את השוק, מכירה פיגרה אחריו, והמתנה לא החמיצה יתרון. סוג שלא עבר הופך להמתנה. אין כאן ייעוץ השקעות, והיתרון של האיתותים בהיסטוריה אינו הוכחה.</p>`;
-  WK={t:new Date().toISOString(),last:U.last,html};try{localStorage.setItem('wk:last',JSON.stringify(WK))}catch(e){}out.innerHTML=html})}
-function wkShow(){$('w_res').innerHTML=WK?`<p class="sub">הורצה ב-${new Date(WK.t).toLocaleString('he-IL')}. להרצה מחדש לחץ על הכפתור.</p>`+WK.html:'<p class="sub">עדיין לא הורצה המלצה. לחץ על הכפתור (הריצה אורכת כמה דקות בנתונים אמיתיים).</p>'}
-$('w_run').onclick=wkRun;
+  WK={t:new Date().toISOString(),last:U.last,html,up:Object.fromEntries(recs.map(x=>[x.k,x.up]))};try{localStorage.setItem('wk:last',JSON.stringify(WK))}catch(e){}out.innerHTML=html})}
+function wkShow(){$('w_res').innerHTML=WK?`<p class="sub">הורצה ב-${new Date(WK.t).toLocaleString('he-IL')}. להרצה מחדש לחץ על הכפתור.</p>`+WK.html.replace('<div class="tbl"><table><thead><tr><th>מניה</th><th>המלצה','<div class="tbl lvs" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>מניה</th><th>המלצה'):'<p class="sub">עדיין לא הורצה המלצה. לחץ על הכפתור (הריצה אורכת כמה דקות בנתונים אמיתיים).</p>'}
+$('w_run').onclick=()=>{AGV=0;$('w_ag').textContent='סקירת סוכן AI';wkRun()};
+/* סקירת סוכן AI: agent_notes.json נכתב בענן ומגיע ב-TASE_DATA.ag (או מהקובץ עצמו). מידע בלבד, לא משפיע על ההמלצה */
+const agEsc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let AGN=null,AGV=0;
+async function agLoad(){if(AGN)return AGN;AGN=(window.TASE_DATA&&TASE_DATA.ag)||null;if(!AGN)try{const r=await fetch('agent_notes.json',{cache:'no-cache'});if(r.ok)AGN=await r.json()}catch(e){}return AGN}
+function agHas(k){const A=(window.TASE_DATA&&TASE_DATA.ag)||AGN;return !!(A&&A.items&&A.items[k]&&A.items[k].st=='ok')}
+agLoad();
+async function agShow(){const A=await agLoad(),o=$('w_res'),ks=A&&A.items?Object.keys(A.items).filter(k=>A.items[k].st=='ok'):[];
+ if(!ks.length){o.innerHTML='<p class="sub">אין עדיין סקירת סוכן. הסוכן רץ בענן ושומר את הממצאים בגיטהאב.</p>';return}
+ const up=(WK&&WK.up)||{},age=A.run?(Date.now()-new Date(A.run))/864e5:99;ks.sort((a,b)=>(up[b]??-1)-(up[a]??-1)||a.localeCompare(b,'he'));
+ o.innerHTML=`<h3>סקירת סוכן AI על אירועים בולטים</h3><p class="sub">הסוכן רץ ב-${new Date(A.run).toLocaleString('he-IL')} · שבוע ${agEsc(A.week)} · ${ks.length} מניות · מידע בלבד, לא משנה את ההמלצה. ${WK&&WK.up?'ממוין לפי סיכוי עלייה.':'ממוין לפי שם; אחרי הרצת השוואה יתמיין לפי סיכוי עלייה.'}</p>${age>9?'<p class="dn">הסקירה ישנה (יותר מ-9 ימים).</p>':''}<div class="tbl lvs" style="max-height:300px;overflow-y:auto"><table><thead><tr><th>מניה</th><th>סיכוי עלייה</th><th>מה קרה</th></tr></thead><tbody>${ks.map(k=>{const v=A.items[k],s=(v.src||[]).filter(x=>/^https?:/.test(x[1])).map(x=>`<a href="${agEsc(x[1])}" target="_blank" rel="noopener">${agEsc(x[0])}</a>`).join(' · ');return `<tr><td><b>${agEsc(k)}</b></td><td class="num">${up[k]==null?'–':(up[k]*100).toFixed(0)+'%'}</td><td>${agEsc(v.ev)}${v.n?`<br><span class="sub">${agEsc(v.n)}</span>`:''}${v.w?`<br><b>למה זה חשוב:</b> ${agEsc(v.w)}`:''}${s?`<br>${s}`:''}</td></tr>`}).join('')}</tbody></table></div>`}
+$('w_ag').onclick=async()=>{AGV=!AGV;$('w_ag').textContent=AGV?'חזרה להמלצה':'סקירת סוכן AI';if(AGV)await agShow();else wkShow()};
+
 $('sy').onclick=()=>{if(SYS.pend)return location.reload();$('sdlg').showModal();syUI()};
 $('sx').onclick=()=>$('sdlg').close();$('sdlg').addEventListener('click',e=>{if(e.target==$('sdlg'))$('sdlg').close()});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;SYX.ok=0;await syRun(PF.autoOn&&!isHttp()?'boot':'bg');await syHb();await syAuto();autoStep()});setInterval(syUI,6e4);syUI();if(SYC)setTimeout(()=>syRun('boot'),1500);
