@@ -64,6 +64,15 @@ def read_tase():
         pg.goto(URL, wait_until="networkidle", timeout=90000)
         pg.wait_for_selector("index-weight tbody tr", timeout=60000)
         r = pg.evaluate(JS)
+        if r["total"] and len(r["rows"]) < r["total"]:   # גלילה אמיתית בעכבר: במצב headless הגלילה דרך JS לא תמיד מפעילה טעינת שורות
+            pg.set_viewport_size({"width": 1400, "height": 700})
+            pg.mouse.move(700, 400)
+            for _ in range(60):
+                pg.mouse.wheel(0, 1500)
+                pg.wait_for_timeout(500)
+                r = pg.evaluate(JS)
+                if len(r["rows"]) >= r["total"]:
+                    break
         b.close()
     if not r["total"] or len(r["rows"]) != r["total"]:
         raise RuntimeError(f"נקראו {len(r['rows'])} מתוך {r['total']}")

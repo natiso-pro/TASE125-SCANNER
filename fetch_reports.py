@@ -12,7 +12,8 @@ import sys
 from fetch_data import now_il, log, read_tickers  # noqa: F401
 
 BASE = "https://maya.tase.co.il"
-LAB = {"rev": ["סה\"כ הכנסות", "הכנסות"], "gp": ["רווח גולמי"], "op": ["רווח תפעולי"], "net": ["רווח נקי"], "eps": ["רווח נקי בסיסי למניה"],
+TASE = "https://market.tase.co.il"
+LAB = {"rev": ["סה\"כ הכנסות", "הכנסות", "הכנסות ריבית, נטו"], "gp": ["רווח גולמי"], "op": ["רווח תפעולי"], "net": ["רווח נקי", "רווח נקי מיוחס לבעלי המניות"], "eps": ["רווח נקי בסיסי למניה"],
        "eqr": ["הון למאזן"], "roe": ["תשואה להון"]}
 
 
@@ -33,9 +34,15 @@ def num(s):
 def parse(text):
     """מחזיר {unit, cols, m: {מפתח: [ערכים לפי עמודות]}, next} או None אם אין טבלת נתונים עיקריים."""
     text = text.replace("״", '"')
-    unit = (re.search(r"נתונים עיקריים\s*\(([^)]+)\)", text) or [None, ""])[1]
-    cols, m, nxt = None, {}, None
-    for line in text.splitlines():
+    mk = re.search(r"דוחות כספיים\s*-\s*נתונים עיקריים\s*(?:\(([^)]+)\))?", text)
+    if not mk:
+        return None
+    unit, cols, m, nxt = mk.group(1) or "", None, {}, None
+    for line in text[:mk.start()].splitlines():   # מועדים ותשלומים קרובים נמצאים לפני טבלת הנתונים
+        cells = [c.strip() for c in re.split(r"\t|\|", line) if c.strip()]
+        if nxt is None and len(cells) > 1 and "פרסום דוחות" in cells and re.match(r"\d\d/\d\d/\d{4}", cells[0]):
+            nxt = cells[0] + (f" ({cells[-1]})" if len(cells) > 4 and not re.match(r"\d", cells[-1]) else "")
+    for line in text[mk.end():].splitlines():
         cells = [c.strip() for c in re.split(r"\t|\|", line) if c.strip()]
         if len(cells) < 2:
             continue
@@ -45,9 +52,7 @@ def parse(text):
         for k, names in LAB.items():
             if cells[0] in names and k not in m:
                 m[k] = [num(c) for c in cells[1:]]
-        if nxt is None and "פרסום דוחות" in cells and re.match(r"\d\d/\d\d/\d{4}", cells[0]):
-            nxt = cells[0] + (f" ({cells[-1]})" if len(cells) > 4 and not re.match(r"\d", cells[-1]) else "")
-    if not cols or not m.get("rev") and not m.get("net") and not m.get("op"):
+    if not cols or not (m.get("rev") or m.get("net") or m.get("op")):
         return None
     return {"unit": unit, "cols": cols, "m": m, "next": nxt}
 
@@ -89,34 +94,50 @@ def summarize(P):
     return {"period": f"{c[0]} מול {c[1]}" if len(c) > 1 else c[0], "lines": [x for x in L if x], "next": P["next"]}
 
 
-async def read_all(targets, base, conc=4):
+async def read_all(targets, base, tase, known, conc=3):
+    """targets: [(שם, מספר ני"ע)]. מספר החברה במאיה נלקח מדף הנייר בבורסה (לא ניתן לחשב אותו מהמספר), ונשמר ב-known.
+    מחזיר [(שם, מספר חברה, כותרת, טקסט, שגיאה)]. הדף מאומת: חייב להכיל את מספר הנייר, אחרת זו חברה אחרת."""
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
         b = await p.chromium.launch()
         sem = asyncio.Semaphore(conc)
 
-        async def one(name, cid):
+        async def attempt(name, sid):
+            pg = await b.new_page(locale="he-IL")
+            try:
+                cid = known.get(name)
+                if not cid:
+                    await pg.goto(f"{tase}/he/market_data/security/{sid}/major_data", wait_until="domcontentloaded", timeout=60000)
+                    await pg.wait_for_selector('a[href*="securityId="]', state="attached", timeout=20000)
+                    cid = int(re.search(r"companies/(\d+)\?securityId=", await pg.content()).group(1))
+                await pg.goto(f"{base}/he/companies/{cid}", wait_until="domcontentloaded", timeout=60000)
+                await pg.wait_for_function("document.body.innerText.includes('נתונים עיקריים')", timeout=20000)
+                text = await pg.inner_text("body")
+                if str(sid) not in text:
+                    return name, cid, "", "", "חברה לא תואמת (מספר הנייר לא מופיע בדף)"
+                return name, cid, await pg.title(), text, None
+            except Exception as e:  # noqa: BLE001
+                return name, known.get(name), "", "", str(e)[:80]
+            finally:
+                await pg.close()
+
+        async def one(name, sid):
             async with sem:
-                pg = await b.new_page(locale="he-IL")
-                try:
-                    await pg.goto(f"{base}/he/companies/{cid}", wait_until="domcontentloaded", timeout=60000)
-                    await pg.wait_for_function("document.body.innerText.includes('נתונים עיקריים')", timeout=20000)
-                    return name, await pg.title(), await pg.inner_text("body"), None
-                except Exception as e:  # noqa: BLE001
-                    return name, "", "", str(e)[:80]
-                finally:
-                    await pg.close()
+                r = await attempt(name, sid)
+                if r[4] and "לא תואמת" not in r[4]:
+                    r = await attempt(name, sid)   # ניסיון חוזר אחד (עומס זמני)
+                return r
         res = await asyncio.gather(*[one(n, c) for n, c in targets])
         await b.close()
     return res
 
 
 def targets_from(tickers):
-    """(שם, מספר חברה במאיה). מספר ני"ע ב-ISIN ישראלי: IL + 9 ספרות + ספרת ביקורת; מספר חברה = מספר ני"ע בלי 3 הספרות האחרונות."""
+    """(שם, מספר ני"ע). מספר ני"ע ב-ISIN ישראלי: IL + 9 ספרות + ספרת ביקורת."""
     t, skip = [], []
     for n, v in tickers:
         if re.fullmatch(r"IL\d{10}", v):
-            t.append((n, int(v[2:11]) // 1000))
+            t.append((n, int(v[2:11])))
         else:
             skip.append(n)
     return t, skip
@@ -126,6 +147,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=".")
     ap.add_argument("--base", default=BASE)
+    ap.add_argument("--tase", default=TASE)
     ap.add_argument("--need", action="store_true")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
@@ -135,7 +157,7 @@ def main():
             prev = json.load(f)
     except Exception:  # noqa: BLE001
         prev = None
-    due = a.force or not prev or prev.get("week") != week()
+    due = a.force or not prev or prev.get("v") != 2 or prev.get("week") != week()
     if a.need:
         sys.exit(0 if due else 1)
     if not due:
@@ -146,12 +168,17 @@ def main():
         have = {v for _, v in tk}
         tk += [t for t in read_tickers(ex) if t[1] not in have]
     targets, skip = targets_from(tk)
-    old = (prev or {}).get("items", {})
-    items, failed = {}, []
-    for name, title, text, err in asyncio.run(read_all(targets, a.base)):
+    if prev and prev.get("v") != 2:   # גרסה ישנה (מיפוי חברות שגוי): לא סומכים עליה
+        prev = dict(prev, items={}, map={})
+    old, known = (prev or {}).get("items", {}), dict((prev or {}).get("map", {}))
+    items, failed, errs = {}, [], {}
+    for name, cid, title, text, err in asyncio.run(read_all(targets, a.base, a.tase, known)):
+        if cid and not err:
+            known[name] = cid
         P = parse(text) if text else None
         if not P:
             failed.append(name)
+            errs[name] = err or "אין טבלת נתונים עיקריים"
             if name in old:
                 items[name] = old[name]   # נשארת התמצית הקודמת
             continue
@@ -161,7 +188,7 @@ def main():
         log("רוב הקריאות נכשלו (כנראה חסימה): הקובץ הקודם נשאר")
         return
     with open(out_p, "w", encoding="utf-8") as f:
-        json.dump({"week": week(), "updated": now_il(), "items": items, "failed": failed, "skipped": skip}, f, ensure_ascii=False)
+        json.dump({"v": 2, "week": week(), "updated": now_il(), "items": items, "failed": failed, "errs": errs, "skipped": skip, "map": known}, f, ensure_ascii=False)
 
 
 if __name__ == "__main__":
