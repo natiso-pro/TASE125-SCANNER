@@ -98,6 +98,7 @@ jobs:
           [ -f tickers_extra.txt ] && cp tickers_extra.txt _site/ || true
           [ -f reports_summary.json ] && cp reports_summary.json _site/ || true
           [ -f agent_notes.json ] && cp agent_notes.json _site/ || true
+          [ -f improvement_proposals.json ] && cp improvement_proposals.json _site/ || true
           [ -d intraday ] && cp -r intraday _site/ || true
           [ -f intraday_report.txt ] && cp intraday_report.txt _site/ || true
 
